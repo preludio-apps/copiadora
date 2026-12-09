@@ -36,6 +36,7 @@ class Note:
     has_stem: bool
     confidence: float
     pencil_confidence: float = 0.0
+    dot: bool = False
 
 
 @dataclass

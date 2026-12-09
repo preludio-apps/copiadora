@@ -216,3 +216,9 @@ All 23 are classified correctly, and the two groups are well separated. This
 is a small, single-page, author-labelled set, so it validates the signal but
 not generalisation. Nothing is included or excluded on the basis of this score;
 a regression test now checks the separation.
+
+End-to-end approval check on Blue Danube staff 2: four pencilled notes were
+listed as pending and withheld from MusicXML (8 notes exported). Supplying
+`include` for one and `ignore` for another produced a report of
+`include: 1, ignore: 1, pending: 2` and exported 9 notes. The engine applied the
+decisions literally and made no choice of its own.

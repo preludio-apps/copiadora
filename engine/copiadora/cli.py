@@ -85,10 +85,19 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
         score = interpret.build_score(
             detections, indices, ["Part 1", "Part 2"], title=args.title, beats=args.beats
         )
+    from .review import apply_decisions, load_decisions
+
+    score, ink_report = apply_decisions(
+        score, load_decisions(args.decisions), args.ink_threshold
+    )
     score.title = args.title
     score.key_fifths = args.key
     export.write_musicxml(score, args.out)
+    if args.review_report:
+        with open(args.review_report, "w", encoding="utf-8") as handle:
+            json.dump(ink_report, handle, indent=2)
     print("staves: %d  selected: %s" % (len(staves), indices))
+    print("ink candidates: %d  decisions: %s" % (len(ink_report["candidates"]), ink_report["counts"] or "none"))
     for part in score.parts:
         notes = sum(len(measure.notes) for measure in part.measures)
         print("  %s: %d measures, %d notes" % (part.name, len(part.measures), notes))
@@ -126,10 +135,19 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
             detections, staves, gray, indices, ["Part 1", "Part 2"],
             clef=args.clef, fifths=args.key,
         )
+    from .review import apply_decisions, load_decisions
+
+    score, ink_report = apply_decisions(
+        score, load_decisions(args.decisions), args.ink_threshold
+    )
     score.title = args.title
     score.key_fifths = args.key
     export.write_musicxml(score, args.out)
+    if args.review_report:
+        with open(args.review_report, "w", encoding="utf-8") as handle:
+            json.dump(ink_report, handle, indent=2)
     print("staves: %d  detections: %d  selected: %s" % (len(staves), len(detections), indices))
+    print("ink candidates: %d  decisions: %s" % (len(ink_report["candidates"]), ink_report["counts"] or "none"))
     for part in score.parts:
         notes = sum(len(measure.notes) for measure in part.measures)
         print("  %s: %d measures, %d notes" % (part.name, len(part.measures), notes))
@@ -234,6 +252,9 @@ def build_parser() -> argparse.ArgumentParser:
     recognise.add_argument("--single", action="store_true", help="build a one-part score")
     recognise.add_argument("--beats", type=float, default=4.0, help="beats per measure")
     recognise.add_argument("--key", type=int, default=0, help="key signature fifths")
+    recognise.add_argument("--decisions", help="JSON map of ink note id to decision")
+    recognise.add_argument("--review-report", help="JSON path for pending ink candidates")
+    recognise.add_argument("--ink-threshold", type=float, default=0.45)
     recognise.add_argument("--out", required=True, help="output MusicXML path")
     recognise.set_defaults(func=_cmd_recognise)
 
@@ -253,6 +274,9 @@ def build_parser() -> argparse.ArgumentParser:
         "--passage", "--x-range", dest="x_range",
         help="restrict detections to MIN:MAX horizontal pixels",
     )
+    model_rec.add_argument("--decisions", help="JSON map of ink note id to decision")
+    model_rec.add_argument("--review-report", help="JSON path for pending ink candidates")
+    model_rec.add_argument("--ink-threshold", type=float, default=0.45)
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 

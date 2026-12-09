@@ -116,7 +116,9 @@ excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
 
 `copiadora detect --json` includes a `pencil` score for each detection. It is a
 flag only: handwritten candidates are never included or excluded automatically.
-See `ARCHITECTURE.md` §7.
+`recognise-model --review-report REPORT.json` lists pending pencilled notes with
+stable ids. Pass `--decisions FILE.json` mapping an id to `include`, `ignore` or
+`annotate`; unapproved notes are withheld. See `ARCHITECTURE.md` §7.
 
 ## Licensing
 

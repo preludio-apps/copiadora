@@ -74,6 +74,7 @@ def build_score(
                     pitch=note.pitch,
                     quarters=note.quarters,
                     note_type=note.note_type,
+                    dot=note.dot,
                     confidence=note.confidence,
                     pencil_confidence=note.pencil_confidence,
                     source_x=note.x,
@@ -106,7 +107,9 @@ def build_single_part_score(
                 pitch=note.pitch,
                 quarters=note.quarters,
                 note_type=note.note_type,
+                dot=note.dot,
                 confidence=note.confidence,
+                pencil_confidence=note.pencil_confidence,
                 source_x=note.x,
                 source_y=note.y,
             )

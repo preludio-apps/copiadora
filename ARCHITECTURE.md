@@ -114,6 +114,12 @@ The system must:
 This is a provenance decision, not a musical correction: pencilled notes may be
 a performer's own corrections and may well be correct, but the user decides.
 
+The engine-side hook is `copiadora/review.py`. `apply_decisions` withholds every
+unapproved pencilled note from MusicXML, writes a report of stable note ids and
+pending candidates, and applies `include` / `ignore` / `annotate` decisions
+supplied by the caller. The desktop UI will render that report as the approval
+prompt; the engine never guesses.
+
 ## 8. Internal score representation
 
 The authoritative model. MusicXML is generated *from* it.
