@@ -110,7 +110,10 @@ Danube opening including cue notes. Expand after the pipeline works.
 - Blue Danube: no trustworthy reference yet. HOMR reads the 3/8 opening as
   repeated E4 notes with two quarter rests per bar; the ONNX detector reports
   different staff positions on the same notes, and the degraded scan makes a
-  confident manual reading impossible without further work.
+  confident manual reading impossible without further work. The page also
+  contains **pencilled-in notes**. A reference for this source must record which
+  notes are printed and which are handwritten, and record the user's decision
+  for each, rather than reducing them to one undifferentiated note list.
 
 Because engine measure boundaries do not match the reference, use
 `copiadora score REFERENCE RESULT --flatten` for these excerpts. It compares
@@ -155,6 +158,7 @@ Scored with `--flatten` against the provisional 5-measure reference (15 notes):
 | Classical (stems/density) | 13.3% | 0.0% | 0.0% | 7 |
 | Copista ONNX + bridge, before key/beams | 33.3% | 13.3% | 13.3% | 15 |
 | Copista ONNX + bridge, `--key -1` + beams | 33.3% | **46.7%** | 6.7% | 15 |
+| Same, restricted to passage (`--x-range`) | **93.3%** | 0.0% | 0.0% | **0** |
 
 Key signatures (`--key`, applied to written pitch) and a beam detector were
 added; a MusicXML export bug that truncated sub-beat durations to zero was also

@@ -93,6 +93,27 @@ threshold.
 
 **Grace notes and ornaments** — retain their distinct properties.
 
+### Handwritten / pencilled material
+
+Some sources (notably the Blue Danube part) contain notes and markings added
+in pencil. These are **not** the printed score and must not be silently merged
+into it or silently discarded.
+
+The system must:
+
+1. Detect likely handwritten ink from image evidence — mid-grey, variable
+   stroke density, pressure variation and stroke width, contrasted with the
+   uniform dark ink of printing. Confidence is reported, not a hard verdict.
+2. Keep handwritten candidates separate from printed notes in the internal
+   score, with source coordinates so the original region can be highlighted.
+3. Ask the user whether to include, ignore or keep them as annotations. No
+   pencilled note enters the MusicXML without approval.
+4. Remember the decision for that source region within the session, so review
+   is not repeated indefinitely.
+
+This is a provenance decision, not a musical correction: pencilled notes may be
+a performer's own corrections and may well be correct, but the user decides.
+
 ## 8. Internal score representation
 
 The authoritative model. MusicXML is generated *from* it.

@@ -65,6 +65,11 @@ re-export.
 **Done when:** users can find errors, correct them and export the approved
 result without altering the source.
 
+Additional requirement: classify likely pencilled/handwritten material and ask
+the user whether to include it, ignore it or keep it as an annotation. No
+pencilled note enters the MusicXML without approval, and the decision is
+remembered for that source region within the session. See `ARCHITECTURE.md`.
+
 ## Phase 6 — Packaging
 
 One DMG; self-contained; no user-installed Python, Homebrew or Java; offline;

@@ -106,6 +106,13 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     staves = layout.detect_staves_robust(gray, scale=1)
     spacing = float(np.median([staff.spacing for staff in staves])) if staves else None
     detections = detector.Detector().detect_page(gray, staff_space=spacing)
+    if args.x_range:
+        low, high = [float(value) for value in args.x_range.split(":")]
+        detections = [
+            item
+            for item in detections
+            if low <= (item.xyxy[0] + item.xyxy[2]) / 2.0 <= high
+        ]
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if args.single:
         score = interpret.build_single_part_score(
@@ -225,6 +232,9 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--single", action="store_true", help="build a one-part score")
     model_rec.add_argument("--beats", type=float, default=4.0)
     model_rec.add_argument("--key", type=int, default=0, help="key signature fifths")
+    model_rec.add_argument(
+        "--x-range", help="restrict detections to MIN:MAX horizontal pixels"
+    )
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 

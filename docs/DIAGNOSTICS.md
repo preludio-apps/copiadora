@@ -169,5 +169,22 @@ there is no reference transcription for those passages yet, so those numbers are
 not accuracy scores.
 
 Remaining limits: the evidence model (which resolves the detector's noisy
-duration classes) has not been ported; beams/flags are not decoded, so filled
-notes are treated as quarters; staff-to-part pairing is still supplied by hand.
+duration classes) has not been ported; single beams are decoded, but flags,
+sixteenth beams and automatic key detection are not; staff-to-part pairing is
+still supplied by hand.
+
+### Jingle Bells passage selection
+
+Restricting detections to the passage's horizontal span (`--x-range`) removed
+all extra notes: 14 detected against 15 expected, **93.3% pitch, 0 extra**.
+This shows the earlier low pitch score was mostly *passage alignment*, not
+recognition. Duration still scores 0% because one missing note shifts the
+flattened sequence; the onsets themselves are often correct.
+
+### Blue Danube pencilled material
+
+The Blue Danube pages contain notes added in pencil. They must not be silently
+accepted or silently dropped: the architecture now requires a handwritten-ink
+confidence, separation from printed notes, and an explicit user decision to
+include, ignore or annotate. This also explains part of the disagreement
+between HOMR and the ONNX detector on that source.
