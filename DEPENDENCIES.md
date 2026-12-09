@@ -1,0 +1,95 @@
+# Copiadora — Third-party dependencies and licence register
+
+Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** ·
+**Rejected** · **Incorporated**.
+
+> At the time of writing, **no third-party code, weights or datasets are
+> incorporated**. This register is deliberately conservative: being listed is
+> not clearance to distribute.
+
+## Recognition projects
+
+### Copisteria
+- Repository: https://github.com/kobimusic/copisteria
+- Licence: Apache-2.0
+- Status: **Reference**
+- Use: architecture and pipeline reference (detector + contextual evidence
+  model, notehead boxes, MusicXML output).
+- If ever incorporated: preserve Apache notices, document modifications, verify
+  each model and asset licence, do not assume training data is redistributable.
+- Not the Copiadora codebase; not copied wholesale.
+
+### Sheet-Music-Recognition
+- Repository: https://github.com/Luckolite/Sheet-Music-Recognition
+- Licence: Apache-2.0 (per repository documentation)
+- Status: **Reference / Under evaluation**
+- Use: secondary comparison (segmentation + separate decoder).
+- Limitations: experimental accuracy, limited independent evaluation, exports
+  concert-pitch scores rather than preserving written pitch/transposition.
+- No code or weights approved.
+
+### Audiveris
+- Repository: https://github.com/Audiveris/audiveris
+- Licence: AGPL-3.0
+- Status: **Reference only — not approved for incorporation.**
+- Use: study of established OMR methods.
+
+## Models
+
+### Copista family (`copista-2m`, `copista-28m`, evidence model)
+- Publisher: KobiMusic
+- Licence: Apache-2.0 (per project/model documentation)
+- Status: **Under evaluation**
+- Verify before use: exact files/versions, provenance, attribution, runtime
+  compatibility, accuracy on Copiadora's benchmark.
+
+### Copista ONNX conversions
+- Repository: https://huggingface.co/pauldubois98/musicocr-models
+- Licence: Apache-2.0 (per repository documentation)
+- Status: **Under evaluation**
+- Verify: original attribution, conversion provenance, numerical equivalence,
+  runtime compatibility, redistribution terms. A conversion does not remove the
+  original licence obligations.
+
+## Inference and processing
+
+| Technology | Typical licence | Status |
+| --- | --- | --- |
+| ONNX Runtime | MIT | Under evaluation |
+| Apple Core ML | Apple framework | Under evaluation |
+| NumPy | BSD | Under evaluation |
+| Pillow | HPND | Under evaluation |
+| PDFium / pypdfium2 | Apache-2.0 / BSD components | Under evaluation |
+| RapidOCR | Apache-2.0 | Under evaluation |
+| Tesseract | Apache-2.0 | Under evaluation |
+
+Verify the exact version and distribution method before use. Bundled runtimes
+and frameworks are recorded like any other dependency.
+
+## Music notation libraries
+
+| Component | Licence | Status |
+| --- | --- | --- |
+| Verovio | LGPL-3.0 | Under evaluation |
+| proxymusic | LGPL-3.0 | Under evaluation |
+
+Suitability is assessed against Copiadora's internal model and distribution
+requirements.
+
+## Fonts and visual assets
+
+Candidates previously identified for research: Bravura, Leland, Noto Serif.
+Licence, version and redistribution terms must be verified before bundling.
+**No font or asset is approved.**
+
+## Training datasets
+
+None selected. Any future dataset must be reviewed for copyright, download and
+redistribution permission, permission to train, commercial restrictions,
+attribution, personal data, provenance.
+
+## Required record for each new dependency
+
+Name · version · source URL · copyright holder · licence · intended use ·
+modification status · redistribution permission · required notices · approval
+status.
