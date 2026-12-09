@@ -9,9 +9,13 @@ description = "Offline optical music recognition engine (Copiadora)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "GPL-3.0-only" }
-# Phase 1 benchmark tooling uses the standard library only. Recognition
-# dependencies are added only after they are recorded in ../DEPENDENCIES.md.
-dependencies = []
+# Recorded in ../DEPENDENCIES.md. All are permissively licensed; notices must
+# be included when they are bundled in the distributed application.
+dependencies = [
+    "pypdfium2>=4",
+    "Pillow>=10",
+    "numpy>=1.24",
+]
 
 [project.scripts]
 copiadora = "copiadora.cli:main"

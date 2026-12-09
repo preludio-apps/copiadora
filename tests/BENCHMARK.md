@@ -96,6 +96,10 @@ Danube opening including cue notes. Expand after the pipeline works.
 ## Status
 
 - Documents identified and inspected.
-- Reference transcriptions: only *Au Clair de la Lune* drafted
-  (`tests/scores/au_clair_de_la_lune.musicxml`), **unverified against the PDF**.
-- Next: verify that reference, then establish references for B and C passages.
+- Reference transcriptions: *Au Clair de la Lune*
+  (`tests/scores/au_clair_de_la_lune.musicxml`) — **verified** against
+  `tests/source-pdfs/Recorder Grade 4.pdf`, page 6, by reading staff geometry
+  and notehead centres for both staves and both systems, including open
+  noteheads and the repeat. Both recorder parts, all 8 measures, lyrics and the
+  repeat agree.
+- Next: establish references for the Jingle Bells and Blue Danube passages.

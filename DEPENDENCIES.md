@@ -57,11 +57,16 @@ Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** �
 | --- | --- | --- |
 | ONNX Runtime | MIT | Under evaluation |
 | Apple Core ML | Apple framework | Under evaluation |
-| NumPy | BSD | Under evaluation |
-| Pillow | HPND | Under evaluation |
-| PDFium / pypdfium2 | Apache-2.0 / BSD components | Under evaluation |
+| NumPy | BSD-3-Clause | **Approved for development** — notices required if bundled |
+| Pillow | HPND | **Approved for development** — notices required if bundled |
+| pypdfium2 | Apache-2.0 / BSD components | **Approved for development** — notices required if bundled |
+| OpenCV | Apache-2.0 (4.5+) | Under evaluation |
 | RapidOCR | Apache-2.0 | Under evaluation |
 | Tesseract | Apache-2.0 | Under evaluation |
+
+The first three are used by document import and staff-line detection only.
+"Approved for development" does not mean cleared for the final DMG: licence
+texts and notices must ship with the bundle.
 
 Verify the exact version and distribution method before use. Bundled runtimes
 and frameworks are recorded like any other dependency.

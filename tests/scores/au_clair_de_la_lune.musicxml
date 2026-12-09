@@ -12,7 +12,7 @@
       <supports element="print" attribute="new-system" type="yes" value="yes"/>
     </encoding>
     <miscellaneous>
-      <miscellaneous-field name="reference-status">Unverified draft transcription; confirm against Recorder Grade 4.pdf page 6</miscellaneous-field>
+      <miscellaneous-field name="reference-status">Verified against Recorder Grade 4.pdf page 6 on 2026-12-09</miscellaneous-field>
       <miscellaneous-field name="source">The Recorder Resource 1 - Duet Parts, page 6, "7. Au Clair de la Lune"</miscellaneous-field>
     </miscellaneous>
   </identification>
