@@ -102,7 +102,19 @@ Danube opening including cue notes. Expand after the pipeline works.
   and notehead centres for both staves and both systems, including open
   noteheads and the repeat. Both recorder parts, all 8 measures, lyrics and the
   repeat agree.
-- Next: establish references for the Jingle Bells and Blue Danube passages.
+- Jingle Bells passage: `tests/scores/jingle_bells_m27_31.musicxml`,
+  5 measures (2/4) of the beamed section on page 1, derived from HOMR output and
+  visually checked against the image (note order, beams, key signature and the
+  final half note). It is a **provisional** reference, not an independent
+  transcription.
+- Blue Danube: no trustworthy reference yet. HOMR reads the 3/8 opening as
+  repeated E4 notes with two quarter rests per bar; the ONNX detector reports
+  different staff positions on the same notes, and the degraded scan makes a
+  confident manual reading impossible without further work.
+
+Because engine measure boundaries do not match the reference, use
+`copiadora score REFERENCE RESULT --flatten` for these excerpts. It compares
+notes in document order and reports sequence accuracy, not structural accuracy.
 
 ## First prototype result (2026-12-09)
 
@@ -133,3 +145,17 @@ The pipeline was run on both scans. It found 3 of 7 systems on Jingle Bells with
 implausible note counts (28–51 per staff), and **zero** staves on Blue Danube.
 Full measurements, the parameter sweep, and the reason the next component is
 preprocessing + robust staff detection are in `docs/DIAGNOSTICS.md`.
+
+### Jingle Bells excerpt — both detectors (2026-12-09)
+
+Scored with `--flatten` against the provisional 5-measure reference (15 notes):
+
+| Detector | Pitch | Duration | Both | Extra |
+| --- | --- | --- | --- | --- |
+| Classical (stems/density) | 13.3% | 0.0% | 0.0% | 7 |
+| Copista ONNX + bridge | 33.3% | 13.3% | 13.3% | 15 |
+
+The model is better on pitch but still far from usable. Causes include no key
+signature application (B4 instead of B♭4), no beam/flag decoding (eighths read
+as quarters), and extra detections. These numbers are provisional because the
+reference itself is HOMR-derived.

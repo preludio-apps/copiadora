@@ -88,3 +88,32 @@ def build_score(
 
     score.parts = parts
     return score
+
+
+def build_single_part_score(
+    detections: List[Detection],
+    staff_indices: List[int],
+    name: str,
+    beats: float = 4.0,
+) -> Score:
+    """Build a one-part score, used for single-staff orchestral excerpts."""
+    part = Part(name=name)
+    for index in staff_indices:
+        detection = detections[index]
+        notes = [
+            Note(
+                pitch=note.pitch,
+                quarters=note.quarters,
+                note_type=note.note_type,
+                confidence=note.confidence,
+                source_x=note.x,
+                source_y=note.y,
+            )
+            for note in detection.notes
+        ]
+        measures = measures_from(notes, detection.barlines, beats)
+        offset = len(part.measures)
+        for measure in measures:
+            measure.number = offset + measure.number
+            part.measures.append(measure)
+    return Score(parts=[part], time_beats=int(beats))

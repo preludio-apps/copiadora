@@ -208,5 +208,35 @@ def compare(expected: Score, actual: Score) -> Report:
     return report
 
 
-def score_files(reference_path: str, result_path: str) -> Report:
-    return compare(musicxml.parse(reference_path), musicxml.parse(result_path))
+def compare_flattened(expected: Score, actual: Score) -> Report:
+    """Compare all notes in document order, ignoring measure numbering.
+
+    Useful for excerpts where the engine's measure boundaries do not line up
+    with the reference's. This is a *sequence* score, not a structural one.
+    """
+    report = Report()
+    for index, ref_part in enumerate(expected.parts):
+        act_part = actual.parts[index] if index < len(actual.parts) else None
+        part_report = PartReport(part=ref_part.id, name=ref_part.name)
+        ref_events = list(ref_part.events)
+        act_events = list(act_part.events) if act_part else []
+        part_report.slots = len(ref_events)
+        part_report.missing = max(0, len(ref_events) - len(act_events))
+        part_report.extra = max(0, len(act_events) - len(ref_events))
+        part_report.cue_expected = sum(1 for e in ref_events if e.cue)
+        part_report.cue_detected = sum(1 for e in act_events if e.cue)
+        for ref_event, act_event in zip(ref_events, act_events):
+            if _same_pitch(ref_event, act_event):
+                part_report.pitch_ok += 1
+            if _same_duration(ref_event, act_event):
+                part_report.duration_ok += 1
+            if _same_pitch(ref_event, act_event) and _same_duration(ref_event, act_event):
+                part_report.both_ok += 1
+        report.parts.append(part_report)
+    return report
+
+
+def score_files(reference_path: str, result_path: str, flattened: bool = False) -> Report:
+    expected = musicxml.parse(reference_path)
+    actual = musicxml.parse(result_path)
+    return compare_flattened(expected, actual) if flattened else compare(expected, actual)

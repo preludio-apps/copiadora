@@ -18,7 +18,7 @@ from .importing import render_page
 
 
 def _cmd_score(args: argparse.Namespace) -> int:
-    report = score_files(args.reference, args.result)
+    report = score_files(args.reference, args.result, flattened=args.flatten)
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
     else:
@@ -72,9 +72,15 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if any(index < 0 or index >= len(staves) for index in indices):
         raise SystemExit("stave index out of range; page has %d staves" % len(staves))
-    score = interpret.build_score(
-        detections, indices, ["Part 1", "Part 2"], title=args.title
-    )
+    if args.single:
+        score = interpret.build_single_part_score(
+            detections, indices, "Part 1", beats=args.beats
+        )
+    else:
+        score = interpret.build_score(
+            detections, indices, ["Part 1", "Part 2"], title=args.title, beats=args.beats
+        )
+    score.title = args.title
     export.write_musicxml(score, args.out)
     print("staves: %d  selected: %s" % (len(staves), indices))
     for part in score.parts:
@@ -95,9 +101,17 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     spacing = float(np.median([staff.spacing for staff in staves])) if staves else None
     detections = detector.Detector().detect_page(gray, staff_space=spacing)
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
-    score = model_bridge.recognise_model(
-        detections, staves, gray, indices, ["Part 1", "Part 2"], clef=args.clef
-    )
+    if args.single:
+        score = interpret.build_single_part_score(
+            model_bridge.to_detections(detections, staves, gray, args.clef),
+            indices,
+            "Part 1",
+            beats=args.beats,
+        )
+    else:
+        score = model_bridge.recognise_model(
+            detections, staves, gray, indices, ["Part 1", "Part 2"], clef=args.clef
+        )
     score.title = args.title
     export.write_musicxml(score, args.out)
     print("staves: %d  detections: %d  selected: %s" % (len(staves), len(detections), indices))
@@ -148,6 +162,9 @@ def build_parser() -> argparse.ArgumentParser:
     score.add_argument("reference", help="ground-truth MusicXML")
     score.add_argument("result", help="MusicXML produced by the engine")
     score.add_argument("--json", action="store_true", help="emit machine-readable metrics")
+    score.add_argument(
+        "--flatten", action="store_true", help="compare notes in order, ignoring measure numbers"
+    )
     score.set_defaults(func=_cmd_score)
 
     staffs = sub.add_parser("staffs", help="detect staff lines in a PDF page or image")
@@ -182,6 +199,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="comma-separated staff indices, upper/lower pairs (default: all)",
     )
     recognise.add_argument("--title", default="")
+    recognise.add_argument("--single", action="store_true", help="build a one-part score")
+    recognise.add_argument("--beats", type=float, default=4.0, help="beats per measure")
     recognise.add_argument("--out", required=True, help="output MusicXML path")
     recognise.set_defaults(func=_cmd_recognise)
 
@@ -194,6 +213,8 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--clef", default="G", choices=["G", "F", "C"])
     model_rec.add_argument("--staves", help="comma-separated upper/lower staff indices")
     model_rec.add_argument("--title", default="")
+    model_rec.add_argument("--single", action="store_true", help="build a one-part score")
+    model_rec.add_argument("--beats", type=float, default=4.0)
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 
