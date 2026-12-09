@@ -16,6 +16,7 @@ from typing import Dict, List, Tuple
 import numpy as np
 
 from .beams import beamed_indices
+from .ink import pencil_confidence
 from .interpret import build_score
 from .layout import Staff
 from .model import Score
@@ -102,6 +103,7 @@ def to_detections(
                         filled=filled,
                         has_stem=stem != "<na>",
                         confidence=float(item.conf),
+                        pencil_confidence=pencil_confidence(gray, item.xyxy),
                     )
                 )
                 items.append(item)

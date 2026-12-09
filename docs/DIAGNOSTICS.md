@@ -188,3 +188,19 @@ accepted or silently dropped: the architecture now requires a handwritten-ink
 confidence, separation from printed notes, and an explicit user decision to
 include, ignore or annotate. This also explains part of the disagreement
 between HOMR and the ONNX detector on that source.
+
+**Prototype flag (not a decision).** `ink.py` measures the grey fraction of
+local ink relative to a ring of surrounding paper, producing `pencil` in
+`copiadora detect --json` and `pencil_confidence` on internal notes. At a
+provisional threshold of 0.45:
+
+| Source | Note detections flagged |
+| --- | --- |
+| Recorder p6 (clean) | 0 / 81 |
+| Jingle Bells p1 | 17 / 108 |
+| Blue Danube p1 | 35 / 190 |
+
+The clean page producing zero flags and the two scans producing some is
+encouraging, but there is no labelled set of pencilled notes yet, so the
+threshold is not calibrated. Nothing is included or excluded on the basis of
+this score.

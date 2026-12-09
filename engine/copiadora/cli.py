@@ -148,15 +148,32 @@ def _cmd_detect(args: argparse.Namespace) -> int:
         staves = detect_staves_robust(gray, scale=1)
         if staves:
             staff_space = float(np.median([staff.spacing for staff in staves]))
+    from .ink import pencil_confidence
+
     detections = detector.Detector().detect_page(gray, staff_space=staff_space)
     notes = [item for item in detections if item.cls.startswith("note_")]
+    pencil = [pencil_confidence(gray, item.xyxy) for item in detections]
     if args.json:
-        print(json.dumps([item.to_dict() for item in detections], indent=2))
+        records = []
+        for item, score in zip(detections, pencil):
+            record = item.to_dict()
+            record["pencil"] = round(score, 2)
+            records.append(record)
+        print(json.dumps(records, indent=2))
     else:
         print("%s page %d" % (args.document, args.page + 1))
         print("detections: %d   note-like: %d   staff space: %s" % (
             len(detections), len(notes), "auto" if args.staff_space is None else args.staff_space
         ))
+        flagged = [
+            item
+            for item, score in zip(detections, pencil)
+            if item.cls.startswith("note_") and score >= 0.45
+        ]
+        print(
+            "note detections flagged as possibly handwritten: %d/%d "
+            "(flag only; no decision applied)" % (len(flagged), len(notes))
+        )
         counts: dict = {}
         for item in detections:
             counts[item.cls] = counts.get(item.cls, 0) + 1
@@ -233,7 +250,8 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--beats", type=float, default=4.0)
     model_rec.add_argument("--key", type=int, default=0, help="key signature fifths")
     model_rec.add_argument(
-        "--x-range", help="restrict detections to MIN:MAX horizontal pixels"
+        "--passage", "--x-range", dest="x_range",
+        help="restrict detections to MIN:MAX horizontal pixels",
     )
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)

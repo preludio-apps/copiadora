@@ -111,7 +111,12 @@ make up the passage. Automatic staff-to-part assignment is not implemented.
 
 A model-based alternative is available as `copiadora recognise-model` (requires
 the Apache-2.0 Copista ONNX weights described in `engine/README.md`). It scored
-97.8% on the same clean reference; the classical detector remains exact.
+97.8% on the same clean reference; the classical detector remains exact. For an
+excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
+
+`copiadora detect --json` includes a `pencil` score for each detection. It is a
+flag only: handwritten candidates are never included or excluded automatically.
+See `ARCHITECTURE.md` §7.
 
 ## Licensing
 

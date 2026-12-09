@@ -21,6 +21,7 @@ class Note:
     dot: bool = False
     voice: int = 1
     confidence: float = 1.0
+    pencil_confidence: float = 0.0
     source_x: Optional[float] = None
     source_y: Optional[float] = None
     inferred: bool = False

@@ -18,6 +18,7 @@ from typing import List, Tuple
 import numpy as np
 
 from .importing import ImageSource, render_page
+from .ink import pencil_confidence
 from .layout import Staff, detect_staves, detect_staves_robust
 
 _LETTERS = ["C", "D", "E", "F", "G", "A", "B"]
@@ -34,6 +35,7 @@ class Note:
     filled: bool
     has_stem: bool
     confidence: float
+    pencil_confidence: float = 0.0
 
 
 @dataclass
@@ -291,6 +293,7 @@ def detect_symbols(
                 filled=filled,
                 has_stem=not whole,
                 confidence=min(1.0, abs(density - 0.5) * 2 + 0.5),
+                pencil_confidence=pencil_confidence(gray, [x - 10, y - 8, x + 10, y + 8]),
             )
         )
 
@@ -314,6 +317,7 @@ def detect_symbols(
                 filled=False,
                 has_stem=False,
                 confidence=0.6,
+                pencil_confidence=pencil_confidence(gray, [x - 12, y - 10, x + 12, y + 10]),
             )
         )
 

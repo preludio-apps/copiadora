@@ -75,6 +75,7 @@ def build_score(
                     quarters=note.quarters,
                     note_type=note.note_type,
                     confidence=note.confidence,
+                    pencil_confidence=note.pencil_confidence,
                     source_x=note.x,
                     source_y=note.y,
                 )
