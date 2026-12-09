@@ -109,7 +109,12 @@ def to_detections(
                 )
                 items.append(item)
             elif item.cls.startswith("barLine"):
-                bars.append(cx)
+                # Real barlines are tall and narrow; the detector also emits
+                # short, wide "single" marks that are beams or rests.
+                height = item.xyxy[3] - item.xyxy[1]
+                width = item.xyxy[2] - item.xyxy[0]
+                if height >= staff.spacing * 3.5 and width <= staff.spacing * 1.2:
+                    bars.append(cx)
 
         if use_beams:
             beamed = beamed_indices(gray, notes, staff)
@@ -123,8 +128,9 @@ def to_detections(
 
         bars.sort()
         unique: List[float] = []
+        bar_gap = 15.0
         for bar in bars:
-            if not unique or bar - unique[-1] > 15:
+            if not unique or bar - unique[-1] > bar_gap:
                 unique.append(bar)
         results.append(Detection(notes=sorted(notes, key=lambda note: note.x), barlines=unique))
     return results

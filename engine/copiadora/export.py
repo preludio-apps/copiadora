@@ -24,9 +24,11 @@ def to_musicxml(score: Score) -> str:
 
     for index, part in enumerate(score.parts, start=1):
         part_el = ET.SubElement(root, "part", id="P%d" % index)
-        for measure in part.measures:
+        for measure_index, measure in enumerate(part.measures):
             measure_el = ET.SubElement(part_el, "measure", number=str(measure.number))
-            if measure.number == 1:
+            # Attributes belong in the first *written* measure, which need not
+            # be numbered 1 when an excerpt starts partway through a score.
+            if measure_index == 0:
                 attributes = ET.SubElement(measure_el, "attributes")
                 ET.SubElement(attributes, "divisions").text = "4"
                 key = ET.SubElement(attributes, "key")

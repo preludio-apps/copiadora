@@ -161,7 +161,15 @@ Scored with `--flatten` against the provisional 5-measure reference (15 notes):
 | Classical (stems/density) | 13.3% | 0.0% | 0.0% | 7 |
 | Copista ONNX + bridge, before key/beams | 33.3% | 13.3% | 13.3% | 15 |
 | Copista ONNX + bridge, `--key -1` + beams | 33.3% | **46.7%** | 6.7% | 15 |
-| Same, restricted to passage (`--x-range`) | **93.3%** | 0.0% | 0.0% | **0** |
+| Same, restricted to passage (`--passage`) | **93.3%** | 0.0% | 0.0% | **0** |
+| Passage + include both flagged notes | **100.0%** | **86.7%** | **86.7%** | **0** |
+
+The two withheld notes were flagged as possibly pencilled (`pencil` 0.70 and
+0.89) by the ink detector on this scan — a false positive here. Approving them
+through the normal decision file restored all 15 notes. A MusicXML export bug
+was also fixed: key/time/divisions attributes were written only when a measure
+was numbered 1, so excerpts starting at measure 2 had no divisions and every
+duration was misread.
 
 Key signatures (`--key`, applied to written pitch) and a beam detector were
 added; a MusicXML export bug that truncated sub-beat durations to zero was also

@@ -175,11 +175,16 @@ still supplied by hand.
 
 ### Jingle Bells passage selection
 
-Restricting detections to the passage's horizontal span (`--x-range`) removed
-all extra notes: 14 detected against 15 expected, **93.3% pitch, 0 extra**.
-This shows the earlier low pitch score was mostly *passage alignment*, not
-recognition. Duration still scores 0% because one missing note shifts the
-flattened sequence; the onsets themselves are often correct.
+Restricting detections to the passage's horizontal span (`--passage`) removed
+all extra notes. Two notes were then withheld by the ink approval layer (false
+positives on this scan); with an explicit `include` decision for both, the
+excerpt scores **100% pitch, 86.7% duration, 86.7% both, 0 missing, 0 extra**.
+This shows the earlier low scores were mostly *passage alignment* plus the ink
+approval default, not recognition. Remaining duration error is one dotted note.
+
+Barline filtering also improved: the detector emits short, wide `barLine_single`
+marks that are beams/rests; requiring a barline to be tall and narrow removed
+false boundaries and produced the correct five measures.
 
 ### Blue Danube pencilled material
 
