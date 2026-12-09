@@ -126,3 +126,10 @@ result cannot be mistaken for a general OMR claim.
 Next measurements: the same passage with key/lyrics removed from the reference,
 then the Jingle Bells and Blue Danube passages, where the limitations above will
 show up as real errors.
+
+## Scans (2026-12-09)
+
+The pipeline was run on both scans. It found 3 of 7 systems on Jingle Bells with
+implausible note counts (28–51 per staff), and **zero** staves on Blue Danube.
+Full measurements, the parameter sweep, and the reason the next component is
+preprocessing + robust staff detection are in `docs/DIAGNOSTICS.md`.

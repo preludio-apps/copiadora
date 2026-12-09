@@ -1,0 +1,79 @@
+# Recognition diagnostics — first three sources
+
+Date: 2026-12-09. Engine: `Copiadora` at commit `3351c04`, rendered at scale 3
+(~216 DPI), default settings unless stated.
+
+## Result table
+
+| Source | Staves found (default) | Notes detected | Barlines | Assessment |
+| --- | --- | --- | --- | --- |
+| Recorder page 6 (clean digital) | **8 / 8** (exact) | 46, all correct | 4 per system | 100% pitch, duration, measure length |
+| Jingle Bells page 1 (ordinary scan) | **3** (page has 7 single-staff systems) | 28–51 per staff (implausibly high) | 0–2 per staff | unusable |
+| Blue Danube page 1 (difficult scan) | **0** | none | none | total failure |
+
+## Test A — clean digital
+
+The current pipeline works: projection-based staff lines, stem-based noteheads,
+ellipse-density filled/open classification, barline-derived measures. No change
+needed. It must stay as the regression baseline.
+
+## Test B — ordinary scan
+
+**Staff detection.** The projection threshold is tuned for lines spanning at
+least 50% of page width. This scan's systems are shorter and unevenly inked, so
+most are missed. A parameter sweep shows how unstable the heuristic is:
+
+| Threshold | Coverage | Staves found |
+| --- | --- | --- |
+| 160 | 0.50 | 3 |
+| 160 | 0.15 | 6 |
+| 190 | 0.50 | 4 |
+| 220 | 0.30 | **7** |
+| 220 | 0.50 | 6 |
+
+The correct answer varies with arbitrary parameters. That is not a detector; it
+is a lucky setting.
+
+**Noteheads.** At threshold 220 / coverage 0.3, staves are found, but the symbol
+stage reports 28–51 notes per staff, mostly classified as half notes. The
+density test (dark fraction inside a fixed 18×12 ellipse) was calibrated on the
+clean score. In the scan the noteheads are smaller and lighter, so filled
+quarters fall below the threshold, and stems of accents, articulations and
+handwriting are accepted as notes.
+
+**Barlines.** 0–2 per staff instead of one per measure, because the vertical
+dark-run threshold is set relative to staff height on clean lines.
+
+## Test C — difficult scan
+
+Default staff detection finds **zero** staves. The scan is skewed by roughly
+0.5–3°, inked unevenly, and contains handwritten marks; horizontal projection
+never produces five clean, parallel rows. No downstream stage can run.
+
+## Prototype for the next detector
+
+A Hough-transform probe (`cv2.HoughLinesP`) finds many long, near-horizontal
+segments even on these scans:
+
+- Jingle Bells: **127** clusters of near-horizontal segments longer than 120 px
+- Blue Danube: **168** clusters
+- Recorder: **62** clusters
+
+The segments carry angle and intercept, so a staff can be recovered by
+clustering on `(angle, y-intercept)` and grouping five lines with consistent
+spacing — instead of asking one global row to be dark across the page. This
+also yields a measured skew angle for deskewing.
+
+## Decision
+
+**Build preprocessing + a robust staff detector next**, before any more pitch
+or interpretation work.
+
+1. Estimate and correct page skew from the Hough segments.
+2. Detect staff lines from segment clusters, not whole-row projections.
+3. Group into five-line staves by modal spacing.
+4. Recalibrate notehead size and density **locally**, from the detected staff
+   spacing, and reject candidates that are part of larger glyphs.
+
+Nothing in the interpretation layer can compensate for missing staves, so this
+is the highest-value next component. Constraint: Test A must remain at 100%.
