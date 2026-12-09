@@ -1,0 +1,83 @@
+{
+  "threshold": 0.45,
+  "candidates": [
+    {
+      "id": "G4@854,936",
+      "part": "Part 1",
+      "measure": 5,
+      "pitch": "G4",
+      "quarters": 4.0,
+      "source_x": 853.6430499861308,
+      "source_y": 935.8614078581741,
+      "box": [
+        846.7659910303623,
+        929.4399317056125,
+        860.5201089418993,
+        942.2828840107356
+      ],
+      "pencil": 0.923,
+      "decision": "pending"
+    },
+    {
+      "id": "G4@922,936",
+      "part": "Part 1",
+      "measure": 6,
+      "pitch": "G4",
+      "quarters": 4.0,
+      "source_x": 921.6156340231828,
+      "source_y": 935.8267103580874,
+      "box": [
+        914.762858040035,
+        928.9958978711655,
+        928.4684100063306,
+        942.6575228450093
+      ],
+      "pencil": 0.877,
+      "decision": "pending"
+    },
+    {
+      "id": "E4@994,947",
+      "part": "Part 1",
+      "measure": 6,
+      "pitch": "E4",
+      "quarters": 4.0,
+      "source_x": 993.7073351408617,
+      "source_y": 947.4624522647355,
+      "box": [
+        987.0537607150872,
+        939.8512010522136,
+        1000.3609095666362,
+        955.0737034772574
+      ],
+      "pencil": 0.94,
+      "decision": "pending"
+    },
+    {
+      "id": "E4@1052,948",
+      "part": "Part 1",
+      "measure": 7,
+      "pitch": "E4",
+      "quarters": 4.0,
+      "source_x": 1052.4369281993131,
+      "source_y": 948.4708397392387,
+      "box": [
+        1045.8451603435062,
+        941.5238275330602,
+        1059.02869605512,
+        955.4178519454173
+      ],
+      "pencil": 1.0,
+      "decision": "pending"
+    }
+  ],
+  "counts": {
+    "pending": 4
+  },
+  "source": "../tests/source-pdfs/Blue Danube Trumpet 2.pdf",
+  "page": 1,
+  "page_width": 1787,
+  "page_height": 2230,
+  "staff_indices": [
+    2
+  ]
+}

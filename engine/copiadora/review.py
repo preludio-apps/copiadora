@@ -47,6 +47,7 @@ def collect_candidates(score: Score, threshold: float = DEFAULT_THRESHOLD) -> Li
                             "quarters": note.quarters,
                             "source_x": note.source_x,
                             "source_y": note.source_y,
+                            "box": note.source_box,
                             "pencil": round(note.pencil_confidence, 3),
                             "decision": "pending",
                         }

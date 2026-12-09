@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from statistics import median
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 import numpy as np
 
@@ -37,6 +37,7 @@ class Note:
     confidence: float
     pencil_confidence: float = 0.0
     dot: bool = False
+    source_box: Optional[List[float]] = None
 
 
 @dataclass

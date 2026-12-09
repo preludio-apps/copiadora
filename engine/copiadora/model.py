@@ -24,6 +24,7 @@ class Note:
     pencil_confidence: float = 0.0
     source_x: Optional[float] = None
     source_y: Optional[float] = None
+    source_box: Optional[List[float]] = None
     inferred: bool = False
 
 

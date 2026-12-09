@@ -79,6 +79,7 @@ def build_score(
                     pencil_confidence=note.pencil_confidence,
                     source_x=note.x,
                     source_y=note.y,
+                source_box=note.source_box,
                 )
                 for note in detection.notes
             ]
@@ -112,6 +113,7 @@ def build_single_part_score(
                 pencil_confidence=note.pencil_confidence,
                 source_x=note.x,
                 source_y=note.y,
+                source_box=note.source_box,
             )
             for note in detection.notes
         ]

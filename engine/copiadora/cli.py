@@ -140,6 +140,15 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     score, ink_report = apply_decisions(
         score, load_decisions(args.decisions), args.ink_threshold
     )
+    ink_report.update(
+        {
+            "source": args.document,
+            "page": args.page + 1,
+            "page_width": gray.shape[1],
+            "page_height": gray.shape[0],
+            "staff_indices": indices,
+        }
+    )
     score.title = args.title
     score.key_fifths = args.key
     export.write_musicxml(score, args.out)

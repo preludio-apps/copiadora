@@ -1,28 +1,59 @@
 # macOS/
 
-The SwiftUI application (Phase 4). Not started.
+The SwiftUI application. Phase 4/5 prototype status: **ink review panel only**.
 
-## Intended structure
+## What exists
 
+`Sources/CopiadoraReview` is a small SwiftUI app that opens the original PDF
+page, draws a coloured box over each pencilled note from an engine review report,
+and offers **include / ignore / annotate** buttons. "Save decisions" writes the
+JSON map the engine consumes via `--decisions`.
+
+It is deliberately narrow: it does not import scores, run recognition, display
+notation, or edit notes. Those arrive in later phases.
+
+## Build and run
+
+Xcode is not required. With Apple's Command Line Tools:
+
+```sh
+cd macOS
+swift build
+.build/debug/CopiadoraReview <pdf> <review.json> [decisions-out.json]
 ```
-macOS/
-└── Copiadora/
-    ├── App/            entry point, windows, menus
-    ├── Import/         drag-and-drop, PDF/image selection
-    ├── Review/         original vs recognised, overlay, warnings
-    ├── Correction/     note/rhythm edits, approval flow
-    ├── Export/         MusicXML save, open in MuseScore
-    └── Engine/         bundled engine process + JSON protocol
+
+For example, using the bundled sample report:
+
+```sh
+cd macOS
+swift build
+.build/debug/CopiadoraReview \
+  ../tests/source-pdfs/Blue\ Danube\ Trumpet\ 2.pdf \
+  sample-review.json /tmp/decisions.json
 ```
 
-## Boundary
+Then feed the saved file back to the engine:
 
-The app never performs recognition itself. It launches the bundled engine and
-exchanges structured JSON. That keeps the engine portable and replaceable.
+```sh
+cd engine
+python3 -m copiadora.cli recognise-model PATH.pdf --page 0 --staves 2 \
+  --single --beats 3 --decisions /tmp/decisions.json \
+  --out /tmp/score.musicxml --review-report /tmp/review.json
+```
 
-## Packaging notes
+## Produce a review report
 
-- Bundle a private Python runtime and the engine; users install nothing.
-- Code-signing is optional for the first public build; document the Gatekeeper
-  "right-click → Open" step.
-- Ship third-party licence notices inside the app bundle.
+```sh
+python3 -m copiadora.cli recognise-model PATH.pdf --page 0 --staves 2 \
+  --single --beats 3 --out /tmp/score.musicxml \
+  --review-report review.json
+```
+
+The report carries page dimensions, note ids, source boxes, pencil scores and
+current decisions, so the UI can align overlays with the original page.
+
+## Note on SwiftUI macros
+
+`@State` and `@StateObject` are compiler macros whose plugin ships with Xcode,
+not with the Command Line Tools. The prototype uses an `ObservableObject` with
+`@ObservedObject` instead, so it builds with `swift build` alone.

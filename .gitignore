@@ -20,3 +20,5 @@ _recognised.musicxml
 _render/
 models/
 _model_recognised.musicxml
+
+.build/

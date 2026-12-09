@@ -104,6 +104,7 @@ def to_detections(
                         has_stem=stem != "<na>",
                         confidence=float(item.conf),
                         pencil_confidence=pencil_confidence(gray, item.xyxy),
+                        source_box=[float(value) for value in item.xyxy],
                     )
                 )
                 items.append(item)
