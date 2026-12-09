@@ -97,3 +97,29 @@ scans have ~5–6.5 px. Local scaling reduced the error but dark density at a
 notehead centre still falls below the fill threshold, so filled and open
 noteheads are not separated. That is now the specific next component — not
 staff geometry.
+
+## Notehead calibration attempts (same day)
+
+Three changes were tried and measured; the clean page had to stay at 100%.
+
+1. **Scale-relative ellipse and stem thresholds.** Staff counts stayed correct,
+   but density at the estimated note centre fell to 0.0–0.5 on the scans and
+   almost every note was classified as a whole note.
+2. **Peak-based vertical centre and a higher stem floor.** The clean page fell
+   to 97.8% pitch / 93.5% duration, and scan note counts got worse. Reverted.
+3. **Background normalisation before detection.** No improvement: Jingle Bells
+   produced 103 notes, 89 of them "whole"; Blue Danube 51 notes, 47 "whole".
+
+Visual inspection explains why. The Jingle Bells passage at measure 41 uses
+beamed eighths, dotted notes, staccato dots and accents. Even with perfect
+notehead detection, the current duration model (quarter / half / whole from a
+hollow-vs-filled test) cannot represent that music. This is not a threshold
+problem.
+
+## Decision (updated)
+
+The next recognition component is a **scale-invariant symbol detector**:
+evaluate the Apache-2.0 Copista detector (ONNX conversion) behind Copiadora's
+internal score model, as allowed by the recorded reuse policy. Keep the
+projection/stem detector for clean scores, where it scores 100% and is exactly
+explainable. Add beam/flag decoding before trusting any scan's durations.
