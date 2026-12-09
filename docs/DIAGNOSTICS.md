@@ -77,3 +77,23 @@ or interpretation work.
 
 Nothing in the interpretation layer can compensate for missing staves, so this
 is the highest-value next component. Constraint: Test A must remain at 100%.
+
+## After robust detection (implemented)
+
+`detect_staves_robust` deskews from Hough segments, groups line segments by
+intercept, searches for five equally spaced lines, merges duplicates, then snaps
+each line to the centre of its dark rows.
+
+| Source | Staves before | Staves after | Notes after | Durations |
+| --- | --- | --- | --- | --- |
+| Recorder p6 | 8 / 8 | **8 / 8** (lines within 1 px) | 46, all correct | 100% |
+| Jingle Bells p1 | 3 | **8** | 17, 11, 9, 22, 16, 16, 8, 14 | still wrong (nearly all "whole") |
+| Blue Danube p1 | 0 | **9** | 4, 8, 7, 6, 5, 11, 7, 4, 5 | still wrong |
+
+The staff-detection bottleneck is fixed and the clean regression holds at 100%.
+The remaining scan failures have moved downstream: the notehead fill test and
+vertical-centre estimate are calibrated at ~9.5 px per staff step, while these
+scans have ~5–6.5 px. Local scaling reduced the error but dark density at a
+notehead centre still falls below the fill threshold, so filled and open
+noteheads are not separated. That is now the specific next component — not
+staff geometry.

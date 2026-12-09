@@ -18,7 +18,7 @@ from typing import List, Tuple
 import numpy as np
 
 from .importing import ImageSource, render_page
-from .layout import Staff, detect_staves
+from .layout import Staff, detect_staves, detect_staves_robust
 
 _LETTERS = ["C", "D", "E", "F", "G", "A", "B"]
 _BASE = {"G": 30, "C": 28, "F": 16}  # diatonic number of the bottom line note
@@ -83,21 +83,29 @@ def _groups(indices: np.ndarray, join: int = 3) -> List[List[int]]:
     return out
 
 
-def _centre(gray: np.ndarray, x: float, staff: Staff) -> float:
+def _centre(gray: np.ndarray, x: float, staff: Staff, unit: float) -> float:
     """Vertical centre of the notehead at ``x``, from its dark extent."""
     top = max(0, int(staff.top) - 25)
     bottom = min(gray.shape[0], int(staff.bottom) + 26)
+    half = max(8, int(round(unit * 1.3)))
     rows = []
     for y in range(top, bottom):
         if any(abs(y - line) < 1.5 for line in staff.lines):
             continue
-        count = int((gray[y, int(x) - 12 : int(x) + 13] < 160).sum())
+        count = int((gray[y, int(x) - half : int(x) + half + 1] < 160).sum())
         if count >= 5:
             rows.append(y)
     return (min(rows) + max(rows)) / 2.0 if rows else float(np.mean(staff.lines))
 
 
-def _density(gray: np.ndarray, x: float, y: float, staff: Staff, rx: int = 9, ry: int = 6) -> float:
+def _density(
+    gray: np.ndarray,
+    x: float,
+    y: float,
+    staff: Staff,
+    rx: int = 9,
+    ry: int = 6,
+) -> float:
     """Fraction of dark pixels inside a notehead-sized ellipse."""
     values = []
     for dy in range(-ry, ry + 1):
@@ -113,7 +121,19 @@ def _density(gray: np.ndarray, x: float, y: float, staff: Staff, rx: int = 9, ry
     return float(np.mean(values)) if values else 0.0
 
 
-def _wide_run(gray: np.ndarray, x: float, y: float) -> int:
+def _column_runs(bw: np.ndarray) -> np.ndarray:
+    """Longest contiguous dark run in each column."""
+    result = np.zeros(bw.shape[1], dtype=int)
+    for x in range(bw.shape[1]):
+        column = bw[:, x]
+        delta = np.diff(np.pad(column, (1, 1)))
+        starts = np.flatnonzero(delta == 1)
+        ends = np.flatnonzero(delta == -1)
+        result[x] = int((ends - starts).max()) if starts.size else 0
+    return result
+
+
+def _wide_run(gray: np.ndarray, x: float, y: float, span: int = 25) -> int:
     """Widest contiguous dark run just above/below a notehead centre.
 
     A filled notehead has a broad solid body (18-20 px here). The filled blob
@@ -125,7 +145,7 @@ def _wide_run(gray: np.ndarray, x: float, y: float) -> int:
         row = round(y + offset)
         if not (0 <= row < gray.shape[0]):
             continue
-        strip = (gray[row, int(x) - 25 : int(x) + 26] < 160).astype(np.int16)
+        strip = (gray[row, int(x) - span : int(x) + span + 1] < 160).astype(np.int16)
         if strip.size == 0:
             continue
         delta = np.diff(np.pad(strip, (1, 1)))
@@ -135,7 +155,28 @@ def _wide_run(gray: np.ndarray, x: float, y: float) -> int:
     return widest
 
 
-def _open_candidates(gray: np.ndarray, staff: Staff, x_min: int, x_max: int) -> List[float]:
+def _glyph_extent(gray: np.ndarray, x: float, y: float, staff: Staff) -> int:
+    """Height of the dark glyph around a candidate, ignoring staff-line rows.
+
+    A notehead is roughly two staff steps tall. The 'C' time signature is much
+    larger, which distinguishes it from a note without relying on a fixed left
+    margin.
+    """
+    top = max(0, int(staff.top) - 40)
+    bottom = min(gray.shape[0], int(staff.bottom) + 30)
+    band = gray[top:bottom, max(0, int(x) - 20) : int(x) + 21].copy()
+    for line in staff.lines:
+        row = int(line) - top
+        for offset in (-1, 0, 1):
+            if 0 <= row + offset < band.shape[0]:
+                band[row + offset] = 255
+    rows = np.flatnonzero((band < 160).sum(axis=1) >= 3)
+    return int(rows.max() - rows.min() + 1) if rows.size else 0
+
+
+def _open_candidates(
+    gray: np.ndarray, staff: Staff, x_min: int, x_max: int, unit: float
+) -> List[float]:
     """X positions of short horizontal dark runs: open noteheads and whole notes."""
     top = max(0, int(staff.top) - 6)
     bottom = min(gray.shape[0], int(staff.bottom) + 7)
@@ -144,7 +185,7 @@ def _open_candidates(gray: np.ndarray, staff: Staff, x_min: int, x_max: int) -> 
     for row in band:
         delta = np.diff(np.pad(row, (1, 1)))
         for start, end in zip(np.flatnonzero(delta == 1), np.flatnonzero(delta == -1)):
-            if 14 <= end - start <= 32:
+            if unit * 1.4 <= end - start <= unit * 3.4:
                 candidates.append((start + end) / 2.0 + x_min)
     candidates.sort()
     grouped = _groups(np.array([int(c) for c in candidates]), join=14)
@@ -162,63 +203,78 @@ def detect_symbols(
     ``ignore_left`` skips the clef/key/time-signature area at the left of the
     system. It is a prototype limitation, not a general solution.
     """
+    # All sizes come from the detected staff geometry. The clean-score values
+    # are unit=9.5px, rx=9, ry=6; scans get proportionally smaller noteheads.
+    unit = staff.spacing / 2.0
+    rx = max(5, int(round(unit * 0.95)))
+    ry = max(4, int(round(unit * 0.60)))
+    span = max(12, int(round(unit * 2.6)))
+    reach = max(10, int(round(unit * 1.7)))
     height = staff.spacing * 4.0
     y0 = max(0, int(staff.top) - 60)
     y1 = min(gray.shape[0], int(staff.bottom) + 20)
     x_min = int(gray.shape[1] * ignore_left)
-    band = _binary(gray[y0:y1, x_min:], 160)
-    clean = _remove_staff_lines(band, staff, y0)
-    columns = _columns(clean)
+    # Barlines span the full staff; stems do not. Restricting the column
+    # measurement to the staff band keeps long stems from becoming barlines.
+    in_staff = _binary(
+        gray[max(0, int(staff.top)) : min(gray.shape[0], int(staff.bottom) + 1), x_min:],
+        160,
+    )
+    columns = _columns(in_staff)
 
     bar_X: List[float] = []
     stem_X: List[float] = []
-    for group in _groups(np.flatnonzero(columns >= height)):
+    for group in _groups(np.flatnonzero(columns >= height * 0.9)):
         x = float(np.mean(group)) + x_min
         if x > x_min + 10:
             bar_X.append(x)
-    for group in _groups(np.flatnonzero((columns >= 20) & (columns < height))):
+    for group in _groups(np.flatnonzero((columns >= unit * 1.2) & (columns < height * 0.9))):
         x = float(np.mean(group)) + x_min
-        if x > x_min + 10 and not any(abs(x - b) < 12 for b in bar_X):
+        if x > x_min + 10 and not any(abs(x - bar) < reach for bar in bar_X):
             stem_X.append(x)
 
     notes: List[Note] = []
     for stem_x in stem_X:
-        y = _centre(gray, stem_x, staff)
-        # A stem is attached to the *edge* of a notehead, up to about 12 px
-        # away. Search sideways for the darkest ellipse before classifying.
-        x = max(
-            range(int(stem_x) - 16, int(stem_x) + 17),
-            key=lambda candidate: _density(gray, candidate, y, staff),
-        )
-        x = float(x)
-        density = _density(gray, x, y, staff)
+        y = _centre(gray, stem_x, staff, unit)
+        # Stems attach to the edge of a notehead. Search sideways for the
+        # darkest correctly sized ellipse before classifying it.
+        candidates = []
+        for candidate in range(int(stem_x) - reach, int(stem_x) + reach + 1):
+            candidate_density = _density(gray, candidate, y, staff, rx, ry)
+            if candidate_density > 0.6 and _wide_run(gray, candidate, y, span) < unit * 1.4:
+                continue  # barline fragment masquerading as a filled note
+            candidates.append((candidate_density, candidate))
+        if not candidates:
+            continue
+        x = float(max(candidates)[1])
+        if _glyph_extent(gray, x, y, staff) > unit * 3.0:
+            continue  # large glyph such as the 'C' time signature
+        density = _density(gray, x, y, staff, rx, ry)
         filled = density > 0.6
-        if filled and _wide_run(gray, x, y) < 14:
-            continue  # hollow glyph (e.g. the 'C' time signature), not a note
-        quarter = 1.0 if filled else 2.0
+        stem_strength = int(columns[max(0, int(stem_x) - x_min)])
+        whole = not filled and stem_strength < unit * 1.5
         notes.append(
             Note(
                 x=x,
                 y=y,
                 pitch=pitch_from_y(y, staff, clef),
-                quarters=quarter,
-                note_type="quarter" if filled else "half",
+                quarters=4.0 if whole else (1.0 if filled else 2.0),
+                note_type="whole" if whole else ("quarter" if filled else "half"),
                 filled=filled,
-                has_stem=True,
+                has_stem=not whole,
                 confidence=min(1.0, abs(density - 0.5) * 2 + 0.5),
             )
         )
 
-    for x in _open_candidates(gray, staff, x_min, gray.shape[1]):
-        if any(abs(x - stem) < 16 for stem in stem_X):
+    for x in _open_candidates(gray, staff, x_min, gray.shape[1], unit):
+        if any(abs(x - stem) < reach for stem in stem_X):
             continue
-        if any(abs(x - bar) < 12 for bar in bar_X):
+        if any(abs(x - bar) < reach for bar in bar_X):
             continue
-        y = _centre(gray, x, staff)
+        y = _centre(gray, x, staff, unit)
         if not (staff.top - 4 <= y <= staff.bottom + 4):
             continue
-        density = _density(gray, x, y, staff)
-        if density > 0.6:
+        if _density(gray, x, y, staff, rx, ry) > 0.6:
             continue
         notes.append(
             Note(
@@ -243,8 +299,13 @@ def detect_page(
     scale: float = 3.0,
     clef: str = "G",
     ignore_left: float = 0.15,
+    robust: bool = False,
 ) -> Tuple[List[Staff], List[Detection]]:
     """Render a page and detect symbols on every staff."""
     gray = np.asarray(render_page(image, page=page, scale=scale).convert("L"))
-    staves = detect_staves(gray, scale=1, coverage=0.5)
+    staves = (
+        detect_staves_robust(gray, scale=1)
+        if robust
+        else detect_staves(gray, scale=1, coverage=0.5)
+    )
     return staves, [detect_symbols(gray, st, clef, ignore_left) for st in staves]

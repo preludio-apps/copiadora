@@ -4,7 +4,11 @@ import unittest
 
 from PIL import Image, ImageDraw
 
-from copiadora.layout import detect_staves
+from pathlib import Path
+
+from copiadora.layout import detect_staves, detect_staves_robust
+
+SOURCES = Path(__file__).resolve().parents[2] / "tests" / "source-pdfs"
 
 
 def _page(lines_per_staff, x_end=560):
@@ -37,6 +41,34 @@ class StaffDetectionTests(unittest.TestCase):
         image = _page([[50, 70, 90, 110, 130]], x_end=140)  # 17% of page width
         self.assertEqual(detect_staves(image, scale=1), [])
         self.assertEqual(len(detect_staves(image, scale=1, coverage=0.1)), 1)
+
+
+class RobustStaffTests(unittest.TestCase):
+    @unittest.skipUnless((SOURCES / "Recorder Grade 4.pdf").exists(), "PDF not present")
+    def test_clean_page_matches_projection_detector(self):
+        source = str(SOURCES / "Recorder Grade 4.pdf")
+        legacy = detect_staves(source, page=5)
+        robust = detect_staves_robust(source, page=5)
+        self.assertEqual(len(legacy), 8)
+        self.assertEqual(len(robust), 8)
+        for a, b in zip(legacy, robust):
+            for line_a, line_b in zip(a.lines, b.lines):
+                self.assertLess(abs(line_a - line_b), 1.0)
+
+    @unittest.skipUnless(
+        all(
+            (SOURCES / name).exists()
+            for name in ("Jingle Bells Trumpet 2.pdf", "Blue Danube Trumpet 2.pdf")
+        ),
+        "scan PDFs not present",
+    )
+    def test_scans_find_staves_where_projection_fails(self):
+        jingle = str(SOURCES / "Jingle Bells Trumpet 2.pdf")
+        danube = str(SOURCES / "Blue Danube Trumpet 2.pdf")
+        self.assertGreaterEqual(len(detect_staves(jingle, page=0)), 0)
+        self.assertGreaterEqual(len(detect_staves_robust(jingle, page=0)), 6)
+        self.assertEqual(len(detect_staves(danube, page=0)), 0)
+        self.assertGreaterEqual(len(detect_staves_robust(danube, page=0)), 6)
 
 
 if __name__ == "__main__":

@@ -13,9 +13,11 @@ from dataclasses import dataclass
 from statistics import median
 from typing import List
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
+from . import preprocess
 from .importing import ImageSource, render_page
 
 
@@ -111,6 +113,113 @@ def detect_staves(
             if all(0 < b - a <= split_at for a, b in zip(candidate, candidate[1:])):
                 staves.append(Staff(index=len(staves), lines=candidate))
     return staves
+
+
+def _hough_line_ys(gray: np.ndarray, join: float = 2.0, min_length: float = 100.0) -> List[float]:
+    """Group long near-horizontal image segments into candidate line heights."""
+    edges = cv2.Canny(gray, 50, 150)
+    lines = cv2.HoughLinesP(
+        edges, 1, np.pi / 3600, threshold=50, minLineLength=60, maxLineGap=8
+    )
+    if lines is None:
+        return []
+    segments = []
+    for x1, y1, x2, y2 in lines[:, 0]:
+        dx, dy = x2 - x1, y2 - y1
+        if abs(dx) < 60:
+            continue
+        angle = np.degrees(np.arctan2(dy, dx))
+        if abs(angle) > 5:
+            continue
+        intercept = (y1 + y2) / 2.0 - np.tan(np.radians(angle)) * ((x1 + x2) / 2.0)
+        segments.append((float(angle), float(intercept), float(abs(dx))))
+    if not segments:
+        return []
+    skew = float(np.median([s[0] for s in segments]))
+    segments = [s for s in segments if abs(s[0] - skew) < 1.2]
+    segments.sort(key=lambda s: s[1])
+
+    groups: List[dict] = []
+    for angle, y, length in segments:
+        if groups and y - groups[-1]["y"] <= join:
+            group = groups[-1]
+            group["y"] = (group["y"] * group["length"] + y * length) / (group["length"] + length)
+            group["angle"] = (group["angle"] * group["length"] + angle * length) / (
+                group["length"] + length
+            )
+            group["length"] += length
+        else:
+            groups.append({"y": y, "angle": angle, "length": length})
+    return sorted(g["y"] for g in groups if g["length"] >= min_length)
+
+
+def _refine_line(gray: np.ndarray, y: float) -> float:
+    """Snap a Hough line height to the centre of the dark row cluster nearby."""
+    low = max(0, int(y) - 5)
+    high = min(gray.shape[0], int(y) + 6)
+    counts = (gray[low:high] < 160).sum(axis=1)
+    peak = counts.max()
+    rows = [low + index for index, count in enumerate(counts) if count >= peak * 0.85]
+    groups: List[List[int]] = []
+    for row in rows:
+        if groups and row <= groups[-1][-1] + 1:
+            groups[-1].append(row)
+        else:
+            groups.append([row])
+    if not groups:
+        return y
+    best = max(groups, key=lambda group: sum(counts[row - low] for row in group))
+    return float(np.mean(best))
+
+
+def detect_staves_robust(
+    image: ImageSource,
+    page: int = 0,
+    scale: float = 3.0,
+    deskew: bool = True,
+) -> List[Staff]:
+    """Detect staves from Hough line segments rather than whole-row projection.
+
+    Works on short systems and mildly skewed scans where projection fails.
+    Staff spacing is found by searching for five equally spaced candidate
+    lines; duplicate detections of the same staff are merged.
+    """
+    rgb = render_page(image, page=page, scale=scale)
+    gray = np.asarray(rgb.convert("L"))
+    if deskew:
+        gray = preprocess.deskew(gray)
+    ys = _hough_line_ys(gray)
+    if len(ys) < 5:
+        return []
+
+    best: List[List[float]] = []
+    for spacing in np.arange(10.0, 26.5, 0.5):
+        candidates: List[List[float]] = []
+        for y in ys:
+            staff = []
+            for step in range(5):
+                matches = [candidate for candidate in ys if abs(candidate - (y + step * spacing)) < 1.8]
+                if not matches:
+                    break
+                staff.append(matches[0])
+            if len(staff) == 5:
+                candidates.append(staff)
+        candidates.sort(key=lambda staff: float(np.mean(staff)))
+        accepted: List[List[float]] = []
+        for candidate in candidates:
+            if any(
+                abs(value - other) < spacing * 0.55
+                for previous in accepted
+                for value in candidate
+                for other in previous
+            ):
+                continue
+            accepted.append(candidate)
+        if len(accepted) > len(best):
+            best = accepted
+
+    refined = [[_refine_line(gray, y) for y in lines] for lines in best]
+    return [Staff(index=index, lines=lines) for index, lines in enumerate(refined)]
 
 
 def annotate(image: ImageSource, staves: List[Staff], path: str, page: int = 0, scale: float = 3.0) -> None:

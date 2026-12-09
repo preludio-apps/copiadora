@@ -27,8 +27,12 @@ def _cmd_score(args: argparse.Namespace) -> int:
 
 
 def _cmd_staffs(args: argparse.Namespace) -> int:
-    staves = layout.detect_staves(
-        args.document, page=args.page, scale=args.scale, coverage=args.coverage
+    staves = (
+        layout.detect_staves_robust(args.document, page=args.page, scale=args.scale)
+        if args.robust
+        else layout.detect_staves(
+            args.document, page=args.page, scale=args.scale, coverage=args.coverage
+        )
     )
     if args.json:
         print(
@@ -60,7 +64,7 @@ def _cmd_staffs(args: argparse.Namespace) -> int:
 
 def _cmd_recognise(args: argparse.Namespace) -> int:
     staves, detections = symbols.detect_page(
-        args.document, page=args.page, scale=args.scale, clef=args.clef
+        args.document, page=args.page, scale=args.scale, clef=args.clef, robust=args.robust
     )
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if any(index < 0 or index >= len(staves) for index in indices):
@@ -98,6 +102,9 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.5,
         help="fraction of page width a staff line must span (default 0.5)",
     )
+    staffs.add_argument(
+        "--robust", action="store_true", help="use Hough-based detection for scans"
+    )
     staffs.add_argument("--annotate", help="save an image with detected lines drawn in red")
     staffs.add_argument("--json", action="store_true", help="emit machine-readable geometry")
     staffs.set_defaults(func=_cmd_staffs)
@@ -108,6 +115,9 @@ def build_parser() -> argparse.ArgumentParser:
     recognise.add_argument("--scale", type=float, default=3.0)
     recognise.add_argument(
         "--clef", default="G", choices=["G", "F", "C"], help="clef of all staves (default G)"
+    )
+    recognise.add_argument(
+        "--robust", action="store_true", help="use Hough-based staff detection for scans"
     )
     recognise.add_argument(
         "--staves",
