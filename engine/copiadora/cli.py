@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-from . import layout
+from . import export, interpret, layout, symbols
 from .benchmark import score_files
 
 
@@ -58,6 +58,26 @@ def _cmd_staffs(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_recognise(args: argparse.Namespace) -> int:
+    staves, detections = symbols.detect_page(
+        args.document, page=args.page, scale=args.scale, clef=args.clef
+    )
+    indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
+    if any(index < 0 or index >= len(staves) for index in indices):
+        raise SystemExit("stave index out of range; page has %d staves" % len(staves))
+    score = interpret.build_score(
+        detections, indices, ["Part 1", "Part 2"], title=args.title
+    )
+    export.write_musicxml(score, args.out)
+    print("staves: %d  selected: %s" % (len(staves), indices))
+    for part in score.parts:
+        notes = sum(len(measure.notes) for measure in part.measures)
+        print("  %s: %d measures, %d notes" % (part.name, len(part.measures), notes))
+    print("wrote %s" % args.out)
+    print("limitations: treble clef assumed; no rests, accidentals, beams, ties or lyrics")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copiadora")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -81,6 +101,21 @@ def build_parser() -> argparse.ArgumentParser:
     staffs.add_argument("--annotate", help="save an image with detected lines drawn in red")
     staffs.add_argument("--json", action="store_true", help="emit machine-readable geometry")
     staffs.set_defaults(func=_cmd_staffs)
+
+    recognise = sub.add_parser("recognise", help="recognise a passage into MusicXML")
+    recognise.add_argument("document", help="PDF, PNG or JPEG")
+    recognise.add_argument("--page", type=int, default=0, help="zero-based PDF page")
+    recognise.add_argument("--scale", type=float, default=3.0)
+    recognise.add_argument(
+        "--clef", default="G", choices=["G", "F", "C"], help="clef of all staves (default G)"
+    )
+    recognise.add_argument(
+        "--staves",
+        help="comma-separated staff indices, upper/lower pairs (default: all)",
+    )
+    recognise.add_argument("--title", default="")
+    recognise.add_argument("--out", required=True, help="output MusicXML path")
+    recognise.set_defaults(func=_cmd_recognise)
     return parser
 
 

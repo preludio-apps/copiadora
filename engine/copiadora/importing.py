@@ -10,10 +10,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Union
 
+import numpy as np
 from PIL import Image
 
 PathLike = Union[str, Path]
-ImageSource = Union[str, Path, Image.Image]
+ImageSource = Union[str, Path, Image.Image, np.ndarray]
 
 
 def is_pdf(path: PathLike) -> bool:
@@ -38,6 +39,8 @@ def render_page(path: PathLike, page: int = 0, scale: float = 3.0) -> Image.Imag
     """
     if isinstance(path, Image.Image):
         return path.convert("RGB")
+    if isinstance(path, np.ndarray):
+        return Image.fromarray(path).convert("RGB")
     if is_pdf(path):
         import pypdfium2 as pdfium
 

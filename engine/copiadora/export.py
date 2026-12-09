@@ -1,0 +1,63 @@
+"""MusicXML export from Copiadora's internal score model.
+
+Only what the current recognition stage actually knows is written. Unknown
+information (lyrics, accidentals, dynamics, cue status) is omitted rather than
+invented.
+"""
+
+from __future__ import annotations
+
+import xml.etree.ElementTree as ET
+
+from .model import Score
+
+
+def to_musicxml(score: Score) -> str:
+    root = ET.Element("score-partwise", version="3.1")
+    work = ET.SubElement(root, "work")
+    ET.SubElement(work, "work-title").text = score.title
+
+    part_list = ET.SubElement(root, "part-list")
+    for index, part in enumerate(score.parts, start=1):
+        score_part = ET.SubElement(part_list, "score-part", id="P%d" % index)
+        ET.SubElement(score_part, "part-name").text = part.name
+
+    for index, part in enumerate(score.parts, start=1):
+        part_el = ET.SubElement(root, "part", id="P%d" % index)
+        for measure in part.measures:
+            measure_el = ET.SubElement(part_el, "measure", number=str(measure.number))
+            if measure.number == 1:
+                attributes = ET.SubElement(measure_el, "attributes")
+                ET.SubElement(attributes, "divisions").text = "1"
+                key = ET.SubElement(attributes, "key")
+                ET.SubElement(key, "fifths").text = str(score.key_fifths)
+                time = ET.SubElement(attributes, "time")
+                ET.SubElement(time, "beats").text = str(score.time_beats)
+                ET.SubElement(time, "beat-type").text = str(score.time_beat_type)
+                clef = ET.SubElement(attributes, "clef")
+                ET.SubElement(clef, "sign").text = "G"
+                ET.SubElement(clef, "line").text = "2"
+            for note in measure.notes:
+                note_el = ET.SubElement(measure_el, "note")
+                pitch = ET.SubElement(note_el, "pitch")
+                step = note.pitch[0]
+                remainder = note.pitch[1:]
+                ET.SubElement(pitch, "step").text = step
+                if remainder.startswith("#"):
+                    ET.SubElement(pitch, "alter").text = "1"
+                elif remainder.startswith("b"):
+                    ET.SubElement(pitch, "alter").text = "-1"
+                digits = "".join(ch for ch in remainder if ch.isdigit())
+                ET.SubElement(pitch, "octave").text = digits or "4"
+                ET.SubElement(note_el, "duration").text = str(int(note.quarters))
+                ET.SubElement(note_el, "voice").text = str(note.voice)
+                ET.SubElement(note_el, "type").text = note.note_type
+
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(
+        root, encoding="unicode", short_empty_elements=True
+    ) + "\n"
+
+
+def write_musicxml(score: Score, path: str) -> None:
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(to_musicxml(score))

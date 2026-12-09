@@ -1,0 +1,90 @@
+"""Turn detected symbols into measures and parts.
+
+Measure boundaries come from detected barlines when available. When a staff has
+no barlines, the fallback fills measures up to the time signature — but that is
+*inferred* information and is marked as such.
+"""
+
+from __future__ import annotations
+
+from typing import List
+
+from .model import Measure, Note, Part, Score
+from .symbols import Detection
+
+
+def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) -> List[Measure]:
+    """Group notes into measures by barline position (or by beat count)."""
+    ordered = sorted(notes, key=lambda note: note.source_x or 0)
+    measures: List[Measure] = []
+    if not barlines:
+        current = Measure(number=1)
+        total = 0.0
+        for note in ordered:
+            total += note.quarters
+            if total > beats and current.notes:
+                current.complete = False
+                measures.append(current)
+                current = Measure(number=len(measures) + 1)
+                total = note.quarters
+            current.notes.append(note)
+        if current.notes or not measures:
+            current.complete = abs(total - beats) < 1e-6
+            measures.append(current)
+        return measures
+
+    boundaries = [float("-inf")] + sorted(barlines) + [float("inf")]
+    for index, (left, right) in enumerate(zip(boundaries, boundaries[1:]), start=1):
+        measure = Measure(number=index)
+        for note in ordered:
+            x = note.source_x or 0.0
+            if left < x <= right or (index == 1 and x <= right):
+                measure.notes.append(note)
+        if measure.notes:
+            filled = sum(note.quarters for note in measure.notes)
+            measure.complete = abs(filled - beats) < 1e-6
+            measures.append(measure)
+    return measures
+
+
+def build_score(
+    detections: List[Detection],
+    staff_indices: List[int],
+    part_names: List[str],
+    title: str = "",
+    beats: float = 4.0,
+) -> Score:
+    """Build a two-part score from pairs of staves (upper part, lower part).
+
+    Each consecutive pair of selected staves contributes one system; systems
+    are appended as further measures of the same parts.
+    """
+    if len(staff_indices) % 2:
+        raise ValueError("staves must be given in upper/lower pairs")
+    if len(part_names) != 2:
+        raise ValueError("exactly two part names are required")
+
+    score = Score(title=title, time_beats=int(beats))
+    parts = [Part(name=name) for name in part_names]
+    for start in range(0, len(staff_indices), 2):
+        for slot, part in enumerate(parts):
+            detection = detections[staff_indices[start + slot]]
+            notes = [
+                Note(
+                    pitch=note.pitch,
+                    quarters=note.quarters,
+                    note_type=note.note_type,
+                    confidence=note.confidence,
+                    source_x=note.x,
+                    source_y=note.y,
+                )
+                for note in detection.notes
+            ]
+            measures = measures_from(notes, detection.barlines, beats)
+            offset = len(part.measures)
+            for measure in measures:
+                measure.number = offset + measure.number
+                part.measures.append(measure)
+
+    score.parts = parts
+    return score

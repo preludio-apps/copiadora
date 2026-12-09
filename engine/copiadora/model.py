@@ -1,0 +1,47 @@
+"""Copiadora's internal score model.
+
+This is deliberately independent of both the recognition engine and MusicXML.
+MusicXML is generated *from* this model by :mod:`copiadora.export`.
+
+Fields for confidence and source coordinates are present from the start so the
+review interface can highlight uncertain notes later without a format change.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import List, Optional
+
+
+@dataclass
+class Note:
+    pitch: str
+    quarters: float
+    note_type: str
+    voice: int = 1
+    confidence: float = 1.0
+    source_x: Optional[float] = None
+    source_y: Optional[float] = None
+    inferred: bool = False
+
+
+@dataclass
+class Measure:
+    number: int
+    notes: List[Note] = field(default_factory=list)
+    complete: bool = True
+
+
+@dataclass
+class Part:
+    name: str
+    measures: List[Measure] = field(default_factory=list)
+
+
+@dataclass
+class Score:
+    title: str = ""
+    key_fifths: int = 0
+    time_beats: int = 4
+    time_beat_type: int = 4
+    parts: List[Part] = field(default_factory=list)
