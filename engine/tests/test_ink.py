@@ -43,20 +43,27 @@ class InkTests(unittest.TestCase):
         from copiadora.importing import render_page
 
         data = json.loads(LABELS.read_text())
-        gray = np.asarray(
-            render_page(
-                str(LABELS.parents[1] / "source-pdfs" / "Blue Danube Trumpet 2.pdf"),
-                page=0,
-                scale=3,
-            ).convert("L")
-        )
         records = data["records"]
         threshold = data["threshold"]
-        predicted = [
-            (record["label"] == "pencil") == (pencil_confidence(gray, record["box"]) >= threshold)
-            for record in records
-        ]
-        self.assertTrue(all(predicted), "ink threshold fails on labelled pencil notes")
+        by_page: dict = {}
+        for record in records:
+            by_page.setdefault(record.get("page", 1), []).append(record)
+        for page, page_records in by_page.items():
+            gray = np.asarray(
+                render_page(
+                    str(LABELS.parents[1] / "source-pdfs" / "Blue Danube Trumpet 2.pdf"),
+                    page=page - 1,
+                    scale=3,
+                ).convert("L")
+            )
+            predicted = [
+                (record["label"] == "pencil")
+                == (pencil_confidence(gray, record["box"]) >= threshold)
+                for record in page_records
+            ]
+            self.assertTrue(
+                all(predicted), "ink threshold fails on page %d pencil notes" % page
+            )
 
 
 if __name__ == "__main__":

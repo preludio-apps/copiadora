@@ -203,19 +203,22 @@ provisional threshold of 0.45:
 The clean page producing zero flags and the two scans producing some is
 encouraging, but those counts alone are not calibration.
 
-**Calibration set:** 23 noteheads on Blue Danube page 1 were labelled by visual
-ink density in 3x zoom crops — 8 pencilled (light grey noteheads) and 15 printed
-(dark noteheads) — in `tests/labels/blue_danube_p1_ink.json`. At threshold 0.45:
+**Calibration set:** 35 noteheads on Blue Danube page 1 were labelled by visual
+ink density in 3–4x zoom crops — 13 pencilled (light grey noteheads) and 22
+printed (dark noteheads) — in `tests/labels/blue_danube_p1_ink.json`. The set
+covers both the cue-note passage and the repeated 3/8 passage. At threshold 0.45:
 
 | Label | Score range |
 | --- | --- |
-| printed (15) | 0.05 – 0.28 |
-| pencil (8) | 0.74 – 1.00 |
+| printed (22) | 0.05 – 0.28 |
+| pencil (13) | 0.74 – 1.00 |
 
-All 23 are classified correctly, and the two groups are well separated. This
-is a small, single-page, author-labelled set, so it validates the signal but
-not generalisation. Nothing is included or excluded on the basis of this score;
-a regression test now checks the separation.
+All 35 are classified correctly, and the two groups are well separated. This
+is still a single-page, author-labelled set, so it validates the signal but not
+generalisation. Nothing is included or excluded on the basis of this score; a
+regression test now checks the separation. Page 2 contains grey smudges beside
+printed noteheads whose status is ambiguous, so it was deliberately not labelled
+rather than guessed.
 
 End-to-end approval check on Blue Danube staff 2: four pencilled notes were
 listed as pending and withheld from MusicXML (8 notes exported). Supplying

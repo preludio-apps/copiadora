@@ -14,7 +14,8 @@
       "y": 972,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.06
+      "pencil": 0.06,
+      "page": 1
     },
     {
       "box": [
@@ -27,7 +28,8 @@
       "y": 959,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.1
+      "pencil": 0.1,
+      "page": 1
     },
     {
       "box": [
@@ -40,7 +42,8 @@
       "y": 814,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.08
+      "pencil": 0.08,
+      "page": 1
     },
     {
       "box": [
@@ -53,7 +56,8 @@
       "y": 796,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.12
+      "pencil": 0.12,
+      "page": 1
     },
     {
       "box": [
@@ -66,7 +70,8 @@
       "y": 813,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.09
+      "pencil": 0.09,
+      "page": 1
     },
     {
       "box": [
@@ -79,7 +84,8 @@
       "y": 946,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.08
+      "pencil": 0.08,
+      "page": 1
     },
     {
       "box": [
@@ -92,7 +98,8 @@
       "y": 929,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.09
+      "pencil": 0.09,
+      "page": 1
     },
     {
       "box": [
@@ -105,7 +112,8 @@
       "y": 829,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.1
+      "pencil": 0.1,
+      "page": 1
     },
     {
       "box": [
@@ -118,7 +126,8 @@
       "y": 828,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.05
+      "pencil": 0.05,
+      "page": 1
     },
     {
       "box": [
@@ -131,7 +140,8 @@
       "y": 960,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.1
+      "pencil": 0.1,
+      "page": 1
     },
     {
       "box": [
@@ -144,7 +154,8 @@
       "y": 807,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.17
+      "pencil": 0.17,
+      "page": 1
     },
     {
       "box": [
@@ -157,7 +168,8 @@
       "y": 929,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.08
+      "pencil": 0.08,
+      "page": 1
     },
     {
       "box": [
@@ -170,7 +182,8 @@
       "y": 803,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 1.0
+      "pencil": 1.0,
+      "page": 1
     },
     {
       "box": [
@@ -183,7 +196,8 @@
       "y": 819,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.13
+      "pencil": 0.13,
+      "page": 1
     },
     {
       "box": [
@@ -196,7 +210,8 @@
       "y": 805,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 0.9
+      "pencil": 0.9,
+      "page": 1
     },
     {
       "box": [
@@ -209,7 +224,8 @@
       "y": 972,
       "cls": "note_long",
       "label": "printed",
-      "pencil": 0.09
+      "pencil": 0.09,
+      "page": 1
     },
     {
       "box": [
@@ -222,7 +238,8 @@
       "y": 948,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 0.92
+      "pencil": 0.92,
+      "page": 1
     },
     {
       "box": [
@@ -235,7 +252,8 @@
       "y": 787,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 1.0
+      "pencil": 1.0,
+      "page": 1
     },
     {
       "box": [
@@ -248,7 +266,8 @@
       "y": 790,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 0.74
+      "pencil": 0.74,
+      "page": 1
     },
     {
       "box": [
@@ -261,7 +280,8 @@
       "y": 936,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 0.88
+      "pencil": 0.88,
+      "page": 1
     },
     {
       "box": [
@@ -274,7 +294,8 @@
       "y": 936,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 0.92
+      "pencil": 0.92,
+      "page": 1
     },
     {
       "box": [
@@ -287,7 +308,8 @@
       "y": 797,
       "cls": "note_eighth",
       "label": "printed",
-      "pencil": 0.28
+      "pencil": 0.28,
+      "page": 1
     },
     {
       "box": [
@@ -300,7 +322,176 @@
       "y": 949,
       "cls": "note_long",
       "label": "pencil",
-      "pencil": 1.0
+      "pencil": 1.0,
+      "page": 1
+    },
+    {
+      "box": [
+        933.8,
+        621.2,
+        949.7,
+        635.3
+      ],
+      "x": 934,
+      "y": 628,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.09,
+      "page": 1
+    },
+    {
+      "box": [
+        551.0,
+        614.7,
+        567.0,
+        628.6
+      ],
+      "x": 551,
+      "y": 622,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.07,
+      "page": 1
+    },
+    {
+      "box": [
+        805.9,
+        620.2,
+        822.3,
+        634.1
+      ],
+      "x": 806,
+      "y": 627,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.1,
+      "page": 1
+    },
+    {
+      "box": [
+        678.5,
+        618.5,
+        694.7,
+        632.4
+      ],
+      "x": 678,
+      "y": 625,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.08,
+      "page": 1
+    },
+    {
+      "box": [
+        1062.6,
+        621.6,
+        1078.2,
+        635.8
+      ],
+      "x": 1063,
+      "y": 629,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.07,
+      "page": 1
+    },
+    {
+      "box": [
+        1192.2,
+        620.6,
+        1207.7,
+        635.0
+      ],
+      "x": 1192,
+      "y": 628,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.09,
+      "page": 1
+    },
+    {
+      "box": [
+        423.4,
+        610.8,
+        439.6,
+        624.1
+      ],
+      "x": 423,
+      "y": 617,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.08,
+      "page": 1
+    },
+    {
+      "box": [
+        426.3,
+        584.8,
+        440.4,
+        598.5
+      ],
+      "x": 426,
+      "y": 592,
+      "cls": "note_eighth",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 1
+    },
+    {
+      "box": [
+        679.4,
+        593.2,
+        694.0,
+        606.6
+      ],
+      "x": 679,
+      "y": 600,
+      "cls": "note_eighth",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 1
+    },
+    {
+      "box": [
+        1193.7,
+        597.1,
+        1207.2,
+        609.6
+      ],
+      "x": 1194,
+      "y": 603,
+      "cls": "note_eighth",
+      "label": "pencil",
+      "pencil": 0.91,
+      "page": 1
+    },
+    {
+      "box": [
+        936.1,
+        597.6,
+        950.0,
+        610.4
+      ],
+      "x": 936,
+      "y": 604,
+      "cls": "note_eighth",
+      "label": "pencil",
+      "pencil": 0.79,
+      "page": 1
+    },
+    {
+      "box": [
+        1066.6,
+        597.1,
+        1078.1,
+        610.5
+      ],
+      "x": 1067,
+      "y": 604,
+      "cls": "note_long",
+      "label": "pencil",
+      "pencil": 0.9,
+      "page": 1
     }
   ]
 }
