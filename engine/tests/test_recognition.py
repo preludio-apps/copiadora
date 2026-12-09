@@ -33,9 +33,10 @@ class MeasureTests(unittest.TestCase):
             Note("A4", 1, "quarter", source_x=180),
             Note("A4", 1, "quarter", source_x=220),
             Note("B4", 2, "half", source_x=300),
+            Note("C5", 2, "half", source_x=400),
         ]
         measures = measures_from(notes, [250])
-        self.assertEqual([len(m.notes) for m in measures], [4, 1])
+        self.assertEqual([len(m.notes) for m in measures], [4, 2])
         self.assertTrue(all(m.complete for m in measures))
 
     def test_incomplete_measure_is_flagged(self):
