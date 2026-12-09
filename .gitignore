@@ -12,3 +12,7 @@ dist/
 DerivedData/
 out/
 tmp/
+
+# Benchmark source PDFs are copyrighted scores; never commit them.
+tests/source-pdfs/
+tests/scores/*.pdf
