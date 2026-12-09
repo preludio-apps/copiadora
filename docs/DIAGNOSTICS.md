@@ -123,3 +123,24 @@ evaluate the Apache-2.0 Copista detector (ONNX conversion) behind Copiadora's
 internal score model, as allowed by the recorded reuse policy. Keep the
 projection/stem detector for clean scores, where it scores 100% and is exactly
 explainable. Add beam/flag decoding before trusting any scan's durations.
+
+## Copista ONNX detector (implemented, not yet integrated)
+
+`copiadora detect` now runs the Apache-2.0 Copista 2M ONNX detector
+(`copista-2m-trunk`, `copista-2m-verifier`, `copista-meta.json`) and returns
+class, confidence, box and note/rest attributes. Provenance and notices are in
+`DEPENDENCIES.md` and `docs/third-party/`; the weights are gitignored.
+
+Per-staff note detections (clean page expected 11 / 11 / 11 / 13):
+
+| Source | Notes per staff (model) | Assessment |
+| --- | --- | --- |
+| Recorder p6 | 11, 11, 10, 11 | close, but the classical detector is exact |
+| Jingle Bells p1 | 16, 2, 5, 28, 0, 22, 5, 0 | promising on some systems, misses others |
+| Blue Danube p1 | 4, 6, 12, 12, 0, 1, 7, 7, 11 | noisy and incomplete |
+
+The model produces duration classes (`note_eighth`, `note_quarter`,
+`note_long`, ...) and staff-position attributes, but its output is not yet
+mapped into Copiadora's internal model, and its scan boxes do not line up with
+the current staff geometry everywhere. Keep it as an alternative detector; do
+not replace the 100%-scoring clean pipeline with it yet.

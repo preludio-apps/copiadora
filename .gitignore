@@ -18,3 +18,4 @@ tests/source-pdfs/
 tests/scores/*.pdf
 _recognised.musicxml
 _render/
+models/

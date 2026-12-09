@@ -45,17 +45,25 @@ Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** �
 
 ### Copista ONNX conversions
 - Repository: https://huggingface.co/pauldubois98/musicocr-models
-- Licence: Apache-2.0 (per repository documentation)
-- Status: **Under evaluation**
-- Verify: original attribution, conversion provenance, numerical equivalence,
-  runtime compatibility, redistribution terms. A conversion does not remove the
-  original licence obligations.
+- Licence: Apache-2.0; converted copies of KobiMusic's weights, with `NOTICE`.
+- Status: **Approved for development**. NOT approved for the final DMG until
+  notices and bundling terms have been rechecked.
+- Files in use: `copista-2m-trunk.onnx` (6.4 MB), `copista-2m-verifier.onnx`
+  (1.0 MB), `copista-evidence.onnx` (7.8 MB), `copista-meta.json`.
+- Weights are gitignored and downloaded during development. Licence text and
+  NOTICE are committed in `docs/third-party/`.
+- Source: Copisteria at `c685f280914d91a694494588d9f6a376d7917eba`; ONNX export
+  by pauldubois98, checked against PyTorch (max abs difference ≤ 1e-4).
+- Attribution: Copyright 2026 KobiMusic; converted with
+  `scripts/models/export_copista.py` from
+  https://github.com/pauldubois98/OpticalMusicRecognition.
+- A conversion does not remove the original licence obligations.
 
 ## Inference and processing
 
 | Technology | Typical licence | Status |
 | --- | --- | --- |
-| ONNX Runtime | MIT | Under evaluation |
+| ONNX Runtime | MIT | **Approved for development** — notices required if bundled |
 | Apple Core ML | Apple framework | Under evaluation |
 | NumPy | BSD-3-Clause | **Approved for development** — notices required if bundled |
 | Pillow | HPND | **Approved for development** — notices required if bundled |

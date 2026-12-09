@@ -10,6 +10,8 @@ import argparse
 import json
 import sys
 
+import numpy as np
+
 from . import export, interpret, layout, symbols
 from .benchmark import score_files
 
@@ -82,6 +84,39 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_detect(args: argparse.Namespace) -> int:
+    from . import detector
+    from .importing import render_page
+
+    gray = np.asarray(render_page(args.document, page=args.page, scale=args.scale).convert("L"))
+    staff_space = args.staff_space
+    if staff_space is None:
+        from .layout import detect_staves_robust
+
+        staves = detect_staves_robust(gray, scale=1)
+        if staves:
+            staff_space = float(np.median([staff.spacing for staff in staves]))
+    detections = detector.Detector().detect_page(gray, staff_space=staff_space)
+    notes = [item for item in detections if item.cls.startswith("note_")]
+    if args.json:
+        print(json.dumps([item.to_dict() for item in detections], indent=2))
+    else:
+        print("%s page %d" % (args.document, args.page + 1))
+        print("detections: %d   note-like: %d   staff space: %s" % (
+            len(detections), len(notes), "auto" if args.staff_space is None else args.staff_space
+        ))
+        counts: dict = {}
+        for item in detections:
+            counts[item.cls] = counts.get(item.cls, 0) + 1
+        for cls, count in sorted(counts.items(), key=lambda pair: -pair[1])[:15]:
+            print("  %-28s %d" % (cls, count))
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as handle:
+            json.dump([item.to_dict() for item in detections], handle, indent=2)
+        print("wrote %s" % args.out)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copiadora")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -126,6 +161,15 @@ def build_parser() -> argparse.ArgumentParser:
     recognise.add_argument("--title", default="")
     recognise.add_argument("--out", required=True, help="output MusicXML path")
     recognise.set_defaults(func=_cmd_recognise)
+
+    detect = sub.add_parser("detect", help="run the Copista ONNX symbol detector")
+    detect.add_argument("document", help="PDF, PNG or JPEG")
+    detect.add_argument("--page", type=int, default=0)
+    detect.add_argument("--scale", type=float, default=3.0)
+    detect.add_argument("--staff-space", type=float, help="staff line spacing in rendered pixels")
+    detect.add_argument("--json", action="store_true", help="emit all detections as JSON")
+    detect.add_argument("--out", help="save detections as JSON")
+    detect.set_defaults(func=_cmd_detect)
     return parser
 
 

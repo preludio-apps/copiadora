@@ -35,9 +35,27 @@ Working end to end on the clean Recorder passage: `importing` renders the page,
 `interpret` assembles measures and parts, `model` is the internal score, and
 `export` writes MusicXML. `benchmark` scores the result against the reference.
 
-Known limitations: no clef, key or time-signature detection (values supplied by
-caller), no rests, accidentals, beams, flags, ties, tuplets, voices, cue notes
-or lyrics; staff pairs selected manually; no preprocessing or deskew yet.
+Known limitations of the classical pipeline: no clef, key or time-signature
+detection (values supplied by caller), no rests, accidentals, beams, flags,
+ties, tuplets, voices, cue notes or lyrics; staff pairs selected manually.
+
+`detector.py` is an alternative, learnable symbol detector using Apache-2.0
+Copista ONNX weights. It returns detections with class, confidence, box and
+note/rest attributes; it does not yet feed the interpretation layer. Download
+the development weights with:
+
+```sh
+BASE=https://huggingface.co/pauldubois98/musicocr-models/resolve/main
+mkdir -p models
+for f in copista-2m-trunk.onnx copista-2m-verifier.onnx \
+         copista-evidence.onnx copista-meta.json NOTICE LICENSE; do
+  curl -fsSL "$BASE/$f" -o "models/$f"
+done
+```
+
+Run `copiadora detect FILE --page N [--json]`. Weights are gitignored; licence
+text and NOTICE are in `docs/third-party/`, and the provenance is recorded in
+`DEPENDENCIES.md`.
 
 Run the tests with an environment that has the declared dependencies:
 
