@@ -14,6 +14,7 @@ import numpy as np
 
 from . import export, interpret, layout, symbols
 from .benchmark import score_files
+from .importing import render_page
 
 
 def _cmd_score(args: argparse.Namespace) -> int:
@@ -84,9 +85,31 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_recognise_model(args: argparse.Namespace) -> int:
+    from . import detector, model_bridge
+
+    gray = np.asarray(
+        render_page(args.document, page=args.page, scale=args.scale).convert("L")
+    )
+    staves = layout.detect_staves_robust(gray, scale=1)
+    spacing = float(np.median([staff.spacing for staff in staves])) if staves else None
+    detections = detector.Detector().detect_page(gray, staff_space=spacing)
+    indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
+    score = model_bridge.recognise_model(
+        detections, staves, gray, indices, ["Part 1", "Part 2"], clef=args.clef
+    )
+    score.title = args.title
+    export.write_musicxml(score, args.out)
+    print("staves: %d  detections: %d  selected: %s" % (len(staves), len(detections), indices))
+    for part in score.parts:
+        notes = sum(len(measure.notes) for measure in part.measures)
+        print("  %s: %d measures, %d notes" % (part.name, len(part.measures), notes))
+    print("wrote %s" % args.out)
+    return 0
+
+
 def _cmd_detect(args: argparse.Namespace) -> int:
     from . import detector
-    from .importing import render_page
 
     gray = np.asarray(render_page(args.document, page=args.page, scale=args.scale).convert("L"))
     staff_space = args.staff_space
@@ -161,6 +184,18 @@ def build_parser() -> argparse.ArgumentParser:
     recognise.add_argument("--title", default="")
     recognise.add_argument("--out", required=True, help="output MusicXML path")
     recognise.set_defaults(func=_cmd_recognise)
+
+    model_rec = sub.add_parser(
+        "recognise-model", help="recognise a passage using the Copista ONNX detector"
+    )
+    model_rec.add_argument("document")
+    model_rec.add_argument("--page", type=int, default=0)
+    model_rec.add_argument("--scale", type=float, default=3.0)
+    model_rec.add_argument("--clef", default="G", choices=["G", "F", "C"])
+    model_rec.add_argument("--staves", help="comma-separated upper/lower staff indices")
+    model_rec.add_argument("--title", default="")
+    model_rec.add_argument("--out", required=True)
+    model_rec.set_defaults(func=_cmd_recognise_model)
 
     detect = sub.add_parser("detect", help="run the Copista ONNX symbol detector")
     detect.add_argument("document", help="PDF, PNG or JPEG")

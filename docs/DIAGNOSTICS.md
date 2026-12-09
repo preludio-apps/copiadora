@@ -144,3 +144,30 @@ The model produces duration classes (`note_eighth`, `note_quarter`,
 mapped into Copiadora's internal model, and its scan boxes do not line up with
 the current staff geometry everywhere. Keep it as an alternative detector; do
 not replace the 100%-scoring clean pipeline with it yet.
+
+## Model detections mapped into the score (implemented)
+
+`model_bridge.py` uses the detector's `staff_position` attribute for pitch
+(0 = B4 in treble, each step = one diatonic step) and a locally calibrated
+filled/open test (Otsu on notehead-box dark density) for duration. Barline
+detections supply measure boundaries.
+
+`copiadora recognise-model ... --staves 4,5,6,7` on the clean reference scores:
+
+```
+slots: 46   missing: 1   extra: 0
+written pitch:  97.8%
+duration:       97.8%
+both:           97.8%
+measure length: 93.8%  (15/16 measures)
+```
+
+The classical detector remains exact at 100%; the model bridge is close but
+misses one note. On the scans it produces plausible note counts (Jingle Bells
+16, 2, 5, 30, 0, 23, 5, 0; Blue Danube 6, 6, 12, 14, 0, 2, 7, 7, 11), but
+there is no reference transcription for those passages yet, so those numbers are
+not accuracy scores.
+
+Remaining limits: the evidence model (which resolves the detector's noisy
+duration classes) has not been ported; beams/flags are not decoded, so filled
+notes are treated as quarters; staff-to-part pairing is still supplied by hand.

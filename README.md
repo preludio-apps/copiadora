@@ -109,6 +109,10 @@ copiadora score tests/scores/au_clair_de_la_lune.musicxml /tmp/auclair.musicxml
 `--staves` is a prototype control: it selects the upper/lower staff pairs that
 make up the passage. Automatic staff-to-part assignment is not implemented.
 
+A model-based alternative is available as `copiadora recognise-model` (requires
+the Apache-2.0 Copista ONNX weights described in `engine/README.md`). It scored
+97.8% on the same clean reference; the classical detector remains exact.
+
 ## Licensing
 
 Copiadora is **GPL-3.0-only**. Third-party code, models, fonts and data are

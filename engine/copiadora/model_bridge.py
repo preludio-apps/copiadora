@@ -1,0 +1,125 @@
+"""Bridge model detections into Copiadora's internal score model.
+
+The ONNX detector supplies *where* notes are and their staff position. Durations
+come from a locally calibrated filled/open test on each detected notehead; the
+detector's own duration class is deliberately not trusted, because the evidence
+model that resolves it has not been ported yet.
+
+Beams and flags are not decoded, so filled notes are assumed to be quarters.
+That limitation is explicit in the output and in `docs/DIAGNOSTICS.md`.
+"""
+
+from __future__ import annotations
+
+from typing import Dict, List, Tuple
+
+import numpy as np
+
+from .interpret import build_score
+from .layout import Staff
+from .model import Score
+from .symbols import Detection, Note, pitch_from_position
+
+
+def note_fill(gray: np.ndarray, box: List[float]) -> float:
+    """Dark fraction inside a detected notehead box, ignoring its border."""
+    x1, y1, x2, y2 = [int(round(value)) for value in box]
+    width, height = x2 - x1, y2 - y1
+    if width < 6 or height < 6:
+        return 0.0
+    inset_x, inset_y = width // 8, height // 8
+    crop = gray[y1 + inset_y : y2 - inset_y, x1 + inset_x : x2 - inset_x]
+    if crop.size == 0:
+        return 0.0
+    return float((crop < 160).mean())
+
+
+def _otsu(values: List[float]) -> float:
+    if len(values) < 4:
+        return 0.62
+    values = np.asarray(values, dtype=float)
+    low, high = values.min(), values.max()
+    if high - low < 1e-6:
+        return float(low)
+    candidates = np.linspace(low, high, 101)
+    best, threshold = -1.0, float((low + high) / 2)
+    for candidate in candidates:
+        left, right = values[values <= candidate], values[values > candidate]
+        if left.size == 0 or right.size == 0:
+            continue
+        variance = left.size * right.size * (left.mean() - right.mean()) ** 2
+        if variance > best:
+            best, threshold = variance, float(candidate)
+    return threshold
+
+
+def to_detections(
+    detections: list,
+    staves: List[Staff],
+    gray: np.ndarray,
+    clef: str = "G",
+    min_x_fraction: float = 0.15,
+) -> List[Detection]:
+    """Convert detector records into per-staff ``Detection`` objects."""
+    fills: Dict[int, float] = {id(item): note_fill(gray, item.xyxy) for item in detections}
+    note_fills = [fills[id(item)] for item in detections if item.cls.startswith("note_")]
+    threshold = _otsu(note_fills)
+
+    results: List[Detection] = []
+    for staff in staves:
+        notes: List[Note] = []
+        bars: List[float] = []
+        for item in detections:
+            cx = (item.xyxy[0] + item.xyxy[2]) / 2.0
+            cy = (item.xyxy[1] + item.xyxy[3]) / 2.0
+            if cx < gray.shape[1] * min_x_fraction:
+                continue
+            if not (staff.top - 12 <= cy <= staff.bottom + 12):
+                continue
+            if item.cls.startswith("note_"):
+                position = item.attrs.get("staff_position")
+                if position in (None, "<na>"):
+                    continue
+                filled = fills[id(item)] > threshold
+                stem = item.attrs.get("stem_dir", "<na>")
+                if filled:
+                    quarters, note_type = 1.0, "quarter"
+                elif stem == "<na>":
+                    quarters, note_type = 4.0, "whole"
+                else:
+                    quarters, note_type = 2.0, "half"
+                notes.append(
+                    Note(
+                        x=cx,
+                        y=cy,
+                        pitch=pitch_from_position(position, clef),
+                        quarters=quarters,
+                        note_type=note_type,
+                        filled=filled,
+                        has_stem=stem != "<na>",
+                        confidence=float(item.conf),
+                    )
+                )
+            elif item.cls.startswith("barLine"):
+                bars.append(cx)
+
+        bars.sort()
+        unique: List[float] = []
+        for bar in bars:
+            if not unique or bar - unique[-1] > 15:
+                unique.append(bar)
+        results.append(Detection(notes=sorted(notes, key=lambda note: note.x), barlines=unique))
+    return results
+
+
+def recognise_model(
+    detections: list,
+    staves: List[Staff],
+    gray: np.ndarray,
+    staff_indices: List[int],
+    part_names: List[str],
+    clef: str = "G",
+) -> Score:
+    """Build a score from ONNX detections using the same interpretation layer."""
+    converted = to_detections(detections, staves, gray, clef)
+    return build_score(converted, staff_indices, part_names)

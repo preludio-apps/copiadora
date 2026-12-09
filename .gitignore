@@ -19,3 +19,4 @@ tests/scores/*.pdf
 _recognised.musicxml
 _render/
 models/
+_model_recognised.musicxml

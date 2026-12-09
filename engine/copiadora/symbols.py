@@ -42,6 +42,11 @@ class Detection:
     barlines: List[float]
 
 
+def _diatonic_pitch(number: int) -> str:
+    octave, letter = divmod(number, 7)
+    return "%s%d" % (_LETTERS[letter], octave)
+
+
 def pitch_from_y(y: float, staff: Staff, clef: str = "G") -> str:
     """Convert a vertical position to a written pitch using the clef and staff.
 
@@ -50,9 +55,15 @@ def pitch_from_y(y: float, staff: Staff, clef: str = "G") -> str:
     """
     step = staff.spacing / 2.0
     index = round((staff.bottom - y) / step)
-    diatonic = _BASE[clef] + index
-    octave, letter = divmod(diatonic, 7)
-    return "%s%d" % (_LETTERS[letter], octave)
+    return _diatonic_pitch(_BASE[clef] + index)
+
+
+def pitch_from_position(position, clef: str = "G") -> str:
+    """Convert Copista's ``staff_position`` attribute to a written pitch.
+
+    ``0`` is the middle line (B4 in treble); each step is one diatonic step.
+    """
+    return _diatonic_pitch(_BASE[clef] + 4 + int(position))
 
 
 def _binary(band: np.ndarray, threshold: int) -> np.ndarray:
