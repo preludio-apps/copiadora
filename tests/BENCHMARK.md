@@ -153,9 +153,15 @@ Scored with `--flatten` against the provisional 5-measure reference (15 notes):
 | Detector | Pitch | Duration | Both | Extra |
 | --- | --- | --- | --- | --- |
 | Classical (stems/density) | 13.3% | 0.0% | 0.0% | 7 |
-| Copista ONNX + bridge | 33.3% | 13.3% | 13.3% | 15 |
+| Copista ONNX + bridge, before key/beams | 33.3% | 13.3% | 13.3% | 15 |
+| Copista ONNX + bridge, `--key -1` + beams | 33.3% | **46.7%** | 6.7% | 15 |
 
-The model is better on pitch but still far from usable. Causes include no key
-signature application (B4 instead of B♭4), no beam/flag decoding (eighths read
-as quarters), and extra detections. These numbers are provisional because the
-reference itself is HOMR-derived.
+Key signatures (`--key`, applied to written pitch) and a beam detector were
+added; a MusicXML export bug that truncated sub-beat durations to zero was also
+fixed (divisions are now 4). Duration accuracy on this excerpt rose from 13.3%
+to 46.7% while the clean reference stayed at 100%.
+
+Pitch remains at 33.3% because the flattened note sequences are misaligned by
+extra detections, and "both" falls as a consequence. Flags, sixteenths and
+automatic key detection are still missing. These numbers are provisional because
+the reference itself is HOMR-derived.

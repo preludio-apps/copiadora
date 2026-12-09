@@ -28,7 +28,7 @@ def to_musicxml(score: Score) -> str:
             measure_el = ET.SubElement(part_el, "measure", number=str(measure.number))
             if measure.number == 1:
                 attributes = ET.SubElement(measure_el, "attributes")
-                ET.SubElement(attributes, "divisions").text = "1"
+                ET.SubElement(attributes, "divisions").text = "4"
                 key = ET.SubElement(attributes, "key")
                 ET.SubElement(key, "fifths").text = str(score.key_fifths)
                 time = ET.SubElement(attributes, "time")
@@ -49,9 +49,11 @@ def to_musicxml(score: Score) -> str:
                     ET.SubElement(pitch, "alter").text = "-1"
                 digits = "".join(ch for ch in remainder if ch.isdigit())
                 ET.SubElement(pitch, "octave").text = digits or "4"
-                ET.SubElement(note_el, "duration").text = str(int(note.quarters))
+                ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 4)))
                 ET.SubElement(note_el, "voice").text = str(note.voice)
                 ET.SubElement(note_el, "type").text = note.note_type
+                if note.dot:
+                    ET.SubElement(note_el, "dot")
 
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(
         root, encoding="unicode", short_empty_elements=True

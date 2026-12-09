@@ -5,8 +5,10 @@ from pathlib import Path
 
 import numpy as np
 
+from copiadora.beams import beamed_indices
+from copiadora.layout import Staff
 from copiadora.model_bridge import _otsu, note_fill
-from copiadora.symbols import pitch_from_position
+from copiadora.symbols import Note, apply_key, pitch_from_position
 
 MODELS = Path(__file__).resolve().parents[1] / "models"
 PDF = Path(__file__).resolve().parents[2] / "tests" / "source-pdfs" / "Recorder Grade 4.pdf"
@@ -21,6 +23,22 @@ class MappingTests(unittest.TestCase):
         self.assertEqual(pitch_from_position(-2), "G4")
         self.assertEqual(pitch_from_position(1), "C5")
         self.assertEqual(pitch_from_position(2), "D5")
+
+    def test_key_signature_application(self):
+        self.assertEqual(apply_key("B4", -1), "Bb4")
+        self.assertEqual(apply_key("F4", 1), "F#4")
+        self.assertEqual(apply_key("Bb4", -1), "Bb4")
+        self.assertEqual(pitch_from_position(0, "G", -1), "Bb4")
+
+    def test_beam_between_two_notes(self):
+        gray = np.full((120, 200), 255, dtype=np.uint8)
+        staff = Staff(0, [20.0, 30.0, 40.0, 50.0, 60.0])
+        gray[12, 40:100] = 0  # beam above the staff, joining the two stems
+        notes = [
+            Note(x=45, y=40, pitch="A4", quarters=1, note_type="quarter", filled=True, has_stem=True, confidence=1),
+            Note(x=95, y=40, pitch="A4", quarters=1, note_type="quarter", filled=True, has_stem=True, confidence=1),
+        ]
+        self.assertEqual(beamed_indices(gray, notes, staff), {0, 1})
 
     def test_otsu_separates_two_clusters(self):
         values = [0.1, 0.12, 0.11, 0.9, 0.88, 0.91]

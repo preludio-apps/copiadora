@@ -15,6 +15,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
+from .beams import beamed_indices
 from .interpret import build_score
 from .layout import Staff
 from .model import Score
@@ -58,7 +59,9 @@ def to_detections(
     staves: List[Staff],
     gray: np.ndarray,
     clef: str = "G",
+    fifths: int = 0,
     min_x_fraction: float = 0.15,
+    use_beams: bool = True,
 ) -> List[Detection]:
     """Convert detector records into per-staff ``Detection`` objects."""
     fills: Dict[int, float] = {id(item): note_fill(gray, item.xyxy) for item in detections}
@@ -68,6 +71,7 @@ def to_detections(
     results: List[Detection] = []
     for staff in staves:
         notes: List[Note] = []
+        items: list = []
         bars: List[float] = []
         for item in detections:
             cx = (item.xyxy[0] + item.xyxy[2]) / 2.0
@@ -92,7 +96,7 @@ def to_detections(
                     Note(
                         x=cx,
                         y=cy,
-                        pitch=pitch_from_position(position, clef),
+                        pitch=pitch_from_position(position, clef, fifths),
                         quarters=quarters,
                         note_type=note_type,
                         filled=filled,
@@ -100,8 +104,19 @@ def to_detections(
                         confidence=float(item.conf),
                     )
                 )
+                items.append(item)
             elif item.cls.startswith("barLine"):
                 bars.append(cx)
+
+        if use_beams:
+            beamed = beamed_indices(gray, notes, staff)
+            for index, note in enumerate(notes):
+                if index in beamed and note.filled:
+                    note.quarters = 0.5
+                    note.note_type = "eighth"
+                if items[index].attrs.get("dots") == "1":
+                    note.quarters *= 1.5
+                    note.dot = True
 
         bars.sort()
         unique: List[float] = []
@@ -119,7 +134,8 @@ def recognise_model(
     staff_indices: List[int],
     part_names: List[str],
     clef: str = "G",
+    fifths: int = 0,
 ) -> Score:
     """Build a score from ONNX detections using the same interpretation layer."""
-    converted = to_detections(detections, staves, gray, clef)
+    converted = to_detections(detections, staves, gray, clef, fifths)
     return build_score(converted, staff_indices, part_names)

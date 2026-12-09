@@ -67,7 +67,12 @@ def _cmd_staffs(args: argparse.Namespace) -> int:
 
 def _cmd_recognise(args: argparse.Namespace) -> int:
     staves, detections = symbols.detect_page(
-        args.document, page=args.page, scale=args.scale, clef=args.clef, robust=args.robust
+        args.document,
+        page=args.page,
+        scale=args.scale,
+        clef=args.clef,
+        fifths=args.key,
+        robust=args.robust,
     )
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if any(index < 0 or index >= len(staves) for index in indices):
@@ -81,6 +86,7 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
             detections, indices, ["Part 1", "Part 2"], title=args.title, beats=args.beats
         )
     score.title = args.title
+    score.key_fifths = args.key
     export.write_musicxml(score, args.out)
     print("staves: %d  selected: %s" % (len(staves), indices))
     for part in score.parts:
@@ -103,16 +109,18 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if args.single:
         score = interpret.build_single_part_score(
-            model_bridge.to_detections(detections, staves, gray, args.clef),
+            model_bridge.to_detections(detections, staves, gray, args.clef, args.key),
             indices,
             "Part 1",
             beats=args.beats,
         )
     else:
         score = model_bridge.recognise_model(
-            detections, staves, gray, indices, ["Part 1", "Part 2"], clef=args.clef
+            detections, staves, gray, indices, ["Part 1", "Part 2"],
+            clef=args.clef, fifths=args.key,
         )
     score.title = args.title
+    score.key_fifths = args.key
     export.write_musicxml(score, args.out)
     print("staves: %d  detections: %d  selected: %s" % (len(staves), len(detections), indices))
     for part in score.parts:
@@ -201,6 +209,7 @@ def build_parser() -> argparse.ArgumentParser:
     recognise.add_argument("--title", default="")
     recognise.add_argument("--single", action="store_true", help="build a one-part score")
     recognise.add_argument("--beats", type=float, default=4.0, help="beats per measure")
+    recognise.add_argument("--key", type=int, default=0, help="key signature fifths")
     recognise.add_argument("--out", required=True, help="output MusicXML path")
     recognise.set_defaults(func=_cmd_recognise)
 
@@ -215,6 +224,7 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--title", default="")
     model_rec.add_argument("--single", action="store_true", help="build a one-part score")
     model_rec.add_argument("--beats", type=float, default=4.0)
+    model_rec.add_argument("--key", type=int, default=0, help="key signature fifths")
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 

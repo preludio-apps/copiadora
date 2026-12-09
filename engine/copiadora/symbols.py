@@ -42,12 +42,28 @@ class Detection:
     barlines: List[float]
 
 
+_FLAT_ORDER = ["B", "E", "A", "D", "G", "C", "F"]
+_SHARP_ORDER = ["F", "C", "G", "D", "A", "E", "B"]
+
+
+def apply_key(pitch: str, fifths: int) -> str:
+    """Apply a key signature to a written pitch, preserving explicit alters."""
+    if not fifths or "b" in pitch or "#" in pitch:
+        return pitch
+    step, remainder = pitch[0], pitch[1:]
+    if fifths < 0 and step in _FLAT_ORDER[: -fifths]:
+        return step + "b" + remainder
+    if fifths > 0 and step in _SHARP_ORDER[:fifths]:
+        return step + "#" + remainder
+    return pitch
+
+
 def _diatonic_pitch(number: int) -> str:
     octave, letter = divmod(number, 7)
     return "%s%d" % (_LETTERS[letter], octave)
 
 
-def pitch_from_y(y: float, staff: Staff, clef: str = "G") -> str:
+def pitch_from_y(y: float, staff: Staff, clef: str = "G", fifths: int = 0) -> str:
     """Convert a vertical position to a written pitch using the clef and staff.
 
     ``clef='G'`` assumes treble. Clef detection is not implemented yet, so the
@@ -55,15 +71,15 @@ def pitch_from_y(y: float, staff: Staff, clef: str = "G") -> str:
     """
     step = staff.spacing / 2.0
     index = round((staff.bottom - y) / step)
-    return _diatonic_pitch(_BASE[clef] + index)
+    return apply_key(_diatonic_pitch(_BASE[clef] + index), fifths)
 
 
-def pitch_from_position(position, clef: str = "G") -> str:
+def pitch_from_position(position, clef: str = "G", fifths: int = 0) -> str:
     """Convert Copista's ``staff_position`` attribute to a written pitch.
 
     ``0`` is the middle line (B4 in treble); each step is one diatonic step.
     """
-    return _diatonic_pitch(_BASE[clef] + 4 + int(position))
+    return apply_key(_diatonic_pitch(_BASE[clef] + 4 + int(position)), fifths)
 
 
 def _binary(band: np.ndarray, threshold: int) -> np.ndarray:
@@ -207,6 +223,7 @@ def detect_symbols(
     gray: np.ndarray,
     staff: Staff,
     clef: str = "G",
+    fifths: int = 0,
     ignore_left: float = 0.15,
 ) -> Detection:
     """Detect noteheads and barlines on one staff of a rendered page.
@@ -268,7 +285,7 @@ def detect_symbols(
             Note(
                 x=x,
                 y=y,
-                pitch=pitch_from_y(y, staff, clef),
+                pitch=pitch_from_y(y, staff, clef, fifths),
                 quarters=4.0 if whole else (1.0 if filled else 2.0),
                 note_type="whole" if whole else ("quarter" if filled else "half"),
                 filled=filled,
@@ -291,7 +308,7 @@ def detect_symbols(
             Note(
                 x=x,
                 y=y,
-                pitch=pitch_from_y(y, staff, clef),
+                pitch=pitch_from_y(y, staff, clef, fifths),
                 quarters=4.0,
                 note_type="whole",
                 filled=False,
@@ -309,6 +326,7 @@ def detect_page(
     page: int = 0,
     scale: float = 3.0,
     clef: str = "G",
+    fifths: int = 0,
     ignore_left: float = 0.15,
     robust: bool = False,
 ) -> Tuple[List[Staff], List[Detection]]:
@@ -319,4 +337,4 @@ def detect_page(
         if robust
         else detect_staves(gray, scale=1, coverage=0.5)
     )
-    return staves, [detect_symbols(gray, st, clef, ignore_left) for st in staves]
+    return staves, [detect_symbols(gray, st, clef, fifths, ignore_left) for st in staves]

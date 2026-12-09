@@ -18,6 +18,7 @@ class Note:
     pitch: str
     quarters: float
     note_type: str
+    dot: bool = False
     voice: int = 1
     confidence: float = 1.0
     source_x: Optional[float] = None
