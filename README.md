@@ -6,9 +6,13 @@ Copiadora turns a printed musical score — a digital PDF, a scan, or a
 photograph — into editable notation, and exports MusicXML for MuseScore and
 other notation editors. Everything runs on your Mac. Nothing is uploaded.
 
-> Status: **Phase 0 — foundation**. No recognition engine or application is
-> implemented yet. This repository contains the architecture, licensing policy,
-> roadmap, initial benchmark, and the tool that scores results against it.
+> Status: **Phase 1 — recognition prototype**. Document import, staff
+> detection, notehead detection, pitch assignment, barlines, measure assembly
+> and MusicXML export now run end to end. The first benchmark passage scores
+> **100% written pitch, 100% duration, 100% measure length** against its
+> verified reference — on a clean digital score with known staff indices and
+> treble clef, and without rests, accidentals, beams, ties, key-signature
+> detection or lyrics. See `tests/BENCHMARK.md`.
 
 ## What it is
 
@@ -93,6 +97,17 @@ python3 -m unittest discover -s tests
 
 Reports written-pitch accuracy, duration accuracy, note accuracy, missing and
 extra notes, and measure-length correctness, per part.
+
+Run the first end-to-end recognition on page 6 of the clean score:
+
+```sh
+copiadora recognise "../tests/source-pdfs/Recorder Grade 4.pdf" \
+  --page 5 --staves 4,5,6,7 --out /tmp/auclair.musicxml
+copiadora score tests/scores/au_clair_de_la_lune.musicxml /tmp/auclair.musicxml
+```
+
+`--staves` is a prototype control: it selects the upper/lower staff pairs that
+make up the passage. Automatic staff-to-part assignment is not implemented.
 
 ## Licensing
 

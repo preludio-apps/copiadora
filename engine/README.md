@@ -30,6 +30,17 @@ engine/
 
 ## Status
 
-The benchmark scorer exists and is tested. No recognition stage is implemented
-yet: import, preprocessing, staff detection and symbol recognition arrive next.
-Do not add speculative modules before the Recorder passage works end to end.
+Working end to end on the clean Recorder passage: `importing` renders the page,
+`layout` finds staves, `symbols` finds noteheads/pitches/durations and barlines,
+`interpret` assembles measures and parts, `model` is the internal score, and
+`export` writes MusicXML. `benchmark` scores the result against the reference.
+
+Known limitations: no clef, key or time-signature detection (values supplied by
+caller), no rests, accidentals, beams, flags, ties, tuplets, voices, cue notes
+or lyrics; staff pairs selected manually; no preprocessing or deskew yet.
+
+Run the tests with an environment that has the declared dependencies:
+
+```sh
+python3 -m unittest discover -s tests
+```

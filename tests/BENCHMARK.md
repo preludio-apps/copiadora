@@ -103,3 +103,26 @@ Danube opening including cue notes. Expand after the pipeline works.
   noteheads and the repeat. Both recorder parts, all 8 measures, lyrics and the
   repeat agree.
 - Next: establish references for the Jingle Bells and Blue Danube passages.
+
+## First prototype result (2026-12-09)
+
+`copiadora recognise ... --page 5 --staves 4,5,6,7` scored against the verified
+reference:
+
+```
+slots: 46   missing: 0   extra: 0
+written pitch:  100.0%
+duration:       100.0%
+both:           100.0%
+measure length: 100.0%  (16/16 measures)
+```
+
+This is a **narrow** result. It holds only because the source is a clean digital
+score, the staves were selected by hand, treble clef was supplied, and the
+passage contains no rests, accidentals, beams, ties or cue notes. Key signature
+and lyrics are not detected. Every one of those limitations is listed so the
+result cannot be mistaken for a general OMR claim.
+
+Next measurements: the same passage with key/lyrics removed from the reference,
+then the Jingle Bells and Blue Danube passages, where the limitations above will
+show up as real errors.
