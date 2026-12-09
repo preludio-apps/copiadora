@@ -1,10 +1,19 @@
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
 import numpy as np
 
 from copiadora.ink import pencil_confidence
+
+LABELS = (
+    Path(__file__).resolve().parents[2]
+    / "tests"
+    / "labels"
+    / "blue_danube_p1_ink.json"
+)
 
 
 class InkTests(unittest.TestCase):
@@ -28,6 +37,26 @@ class InkTests(unittest.TestCase):
     def test_empty_box_scores_zero(self):
         gray = np.full((20, 20), 255, dtype=np.uint8)
         self.assertEqual(pencil_confidence(gray, [0, 0, 0, 0]), 0.0)
+
+    @unittest.skipUnless(LABELS.exists(), "pencil labels not present")
+    def test_calibration_set_separates_printed_from_pencil(self):
+        from copiadora.importing import render_page
+
+        data = json.loads(LABELS.read_text())
+        gray = np.asarray(
+            render_page(
+                str(LABELS.parents[1] / "source-pdfs" / "Blue Danube Trumpet 2.pdf"),
+                page=0,
+                scale=3,
+            ).convert("L")
+        )
+        records = data["records"]
+        threshold = data["threshold"]
+        predicted = [
+            (record["label"] == "pencil") == (pencil_confidence(gray, record["box"]) >= threshold)
+            for record in records
+        ]
+        self.assertTrue(all(predicted), "ink threshold fails on labelled pencil notes")
 
 
 if __name__ == "__main__":

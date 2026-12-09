@@ -114,6 +114,9 @@ Danube opening including cue notes. Expand after the pipeline works.
   contains **pencilled-in notes**. A reference for this source must record which
   notes are printed and which are handwritten, and record the user's decision
   for each, rather than reducing them to one undifferentiated note list.
+  A first labelled calibration set exists at `tests/labels/blue_danube_p1_ink.json`
+  (8 pencilled, 15 printed noteheads on page 1); scores and limits are in
+  `docs/DIAGNOSTICS.md`.
 
 Because engine measure boundaries do not match the reference, use
 `copiadora score REFERENCE RESULT --flatten` for these excerpts. It compares

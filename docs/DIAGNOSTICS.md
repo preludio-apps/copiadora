@@ -201,6 +201,18 @@ provisional threshold of 0.45:
 | Blue Danube p1 | 35 / 190 |
 
 The clean page producing zero flags and the two scans producing some is
-encouraging, but there is no labelled set of pencilled notes yet, so the
-threshold is not calibrated. Nothing is included or excluded on the basis of
-this score.
+encouraging, but those counts alone are not calibration.
+
+**Calibration set:** 23 noteheads on Blue Danube page 1 were labelled by visual
+ink density in 3x zoom crops — 8 pencilled (light grey noteheads) and 15 printed
+(dark noteheads) — in `tests/labels/blue_danube_p1_ink.json`. At threshold 0.45:
+
+| Label | Score range |
+| --- | --- |
+| printed (15) | 0.05 – 0.28 |
+| pencil (8) | 0.74 – 1.00 |
+
+All 23 are classified correctly, and the two groups are well separated. This
+is a small, single-page, author-labelled set, so it validates the signal but
+not generalisation. Nothing is included or excluded on the basis of this score;
+a regression test now checks the separation.
