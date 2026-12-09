@@ -7,8 +7,8 @@ photograph — into editable notation, and exports MusicXML for MuseScore and
 other notation editors. Everything runs on your Mac. Nothing is uploaded.
 
 > Status: **Phase 0 — foundation**. No recognition engine or application is
-> implemented yet. This repository currently contains the architecture,
-> licensing policy, roadmap and initial benchmark.
+> implemented yet. This repository contains the architecture, licensing policy,
+> roadmap, initial benchmark, and the tool that scores results against it.
 
 ## What it is
 
@@ -82,6 +82,17 @@ Three fixed scores, described in [tests/BENCHMARK.md](tests/BENCHMARK.md):
 
 Ground truth lives in `tests/scores/`. The first reference transcription is
 `tests/scores/au_clair_de_la_lune.musicxml`.
+
+Score any engine result against a reference:
+
+```sh
+cd engine
+python3 -m copiadora.cli score ../tests/scores/au_clair_de_la_lune.musicxml result.musicxml
+python3 -m unittest discover -s tests
+```
+
+Reports written-pitch accuracy, duration accuracy, note accuracy, missing and
+extra notes, and measure-length correctness, per part.
 
 ## Licensing
 

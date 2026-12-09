@@ -143,7 +143,21 @@ macOS 15+, Apple Silicon first. Platform-specific UI and packaging stay
 separate from recognition, interpretation and MusicXML generation so Linux and
 Windows ports are feasible without rewriting the core.
 
-## 14. Open questions
+## 15. Decision log
+
+**2026-12-09 — Reuse policy.** Copiadora is its own application and its own
+recognition pipeline: architecture, interface, internal score model, correction
+workflow and MusicXML exporter are ours. Reusing Copisteria's Apache-2.0 models
+or code is permitted where they prove useful and attribution is preserved; it is
+not a dependency that dictates the product. Every Copisteria-derived component
+stays behind the modular boundary so it can be replaced later.
+
+**2026-12-09 — Benchmark first.** Recognition results are scored by
+`engine/copiadora/benchmark.py` against reference transcriptions, not judged by
+eye. Metrics are reported per category so a strong average cannot hide a broken
+rhythm or cue-note layer.
+
+## 16. Open questions
 
 - ONNX Runtime vs Core ML vs native.
 - Copista-derived weights vs a separately trained detector.

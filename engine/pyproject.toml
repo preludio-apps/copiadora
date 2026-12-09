@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "copiadora"
+version = "0.1.0.dev0"
+description = "Offline optical music recognition engine (Copiadora)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "GPL-3.0-only" }
+# Phase 1 benchmark tooling uses the standard library only. Recognition
+# dependencies are added only after they are recorded in ../DEPENDENCIES.md.
+dependencies = []
+
+[project.scripts]
+copiadora = "copiadora.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["copiadora*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

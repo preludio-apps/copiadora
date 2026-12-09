@@ -30,5 +30,6 @@ engine/
 
 ## Status
 
-No code yet. Phase 1 has not started. Do not add speculative modules before the
-first benchmark run works end to end on the Recorder passage.
+The benchmark scorer exists and is tested. No recognition stage is implemented
+yet: import, preprocessing, staff detection and symbol recognition arrive next.
+Do not add speculative modules before the Recorder passage works end to end.
