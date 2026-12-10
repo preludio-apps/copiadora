@@ -28,15 +28,15 @@ def beam_levels(gray: np.ndarray, notes: List[Note], staff: Staff) -> Dict[int, 
     reach = max(30, int(staff.spacing * 3))
     rows = [
         y
-        for y in (
-            list(range(max(0, int(staff.top) - reach), int(staff.top)))
-            + list(range(int(staff.bottom) + 1, min(gray.shape[0], int(staff.bottom) + reach)))
+        for y in range(
+            max(0, int(staff.top) - reach),
+            min(gray.shape[0], int(staff.bottom) + reach),
         )
-        if all(abs(y - line) >= 1 for line in staff.lines)
+        if all(abs(y - line) >= 3 for line in staff.lines)
     ]
 
     for (index_a, a), (index_b, b) in zip(ordered, ordered[1:]):
-        if b.x - a.x > staff.spacing * 5.5:
+        if b.x - a.x > staff.spacing * 8.0:
             continue
         start, end = int(a.x) + 4, int(b.x) - 4
         if end <= start:
