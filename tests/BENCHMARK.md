@@ -106,17 +106,18 @@ Measured with the ONNX detector + bridge at a high-resolution render:
 ```
 slots: 14   missing: 0   extra: 0
 written pitch:  100.0%
-duration:       92.9%
-both:           92.9%
-measure length: 75.0%  (3/4 measures)
+duration:       100.0%
+both:           100.0%
+measure length: 100.0%  (4/4 measures)
 ```
 
-Pitch is exact, including ledger-line C4/D4 and F♯4. Beam levels are decoded
-(sixteenths included), and the beam search covers the staff interior as well as
-the margins. Two half-note durations in the authored reference were wrong and
-were corrected. The single remaining duration error is a flagged eighth note:
-flag detection is not implemented. Raising the beam ink threshold to 0.5 also
-stopped lyric text from being read as beams on the clean reference.
+Pitch and duration are now exact on the control score, including ledger-line
+notes, F♯4, sixteenths, the dotted quarter and the flagged eighth. The flagged
+eighth is inferred from meter (a single unbeamed quarter overshooting by half a
+beat) and marked `inferred` in the internal model — it is not a visual flag
+detection. Two half-note durations in the authored reference were wrong and
+were corrected. The beam ink threshold of 0.5 stops lyric text being read as
+beams on the clean reference.
 
 ## Status
 

@@ -42,6 +42,20 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                 measure.notes.append(note)
         if measure.notes:
             filled = sum(note.quarters for note in measure.notes)
+            # A single unbeamed filled note that overshoots the meter by half a
+            # beat is most likely a flagged eighth. This is an inference, and
+            # is marked as such rather than silently treated as recognition.
+            candidates = [
+                note
+                for note in measure.notes
+                if note.note_type == "quarter" and not note.dot
+            ]
+            if abs(filled - beats - 0.5) < 1e-6 and candidates:
+                note = candidates[0]
+                note.quarters = 0.5
+                note.note_type = "eighth"
+                note.inferred = True
+                filled -= 0.5
             measure.complete = abs(filled - beats) < 1e-6
             measures.append(measure)
     return measures

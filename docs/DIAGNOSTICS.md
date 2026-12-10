@@ -192,13 +192,12 @@ durations do not sum to the 2/4 meter), and the dots visible in the image are
 staccato marks above the noteheads. The engine is not tuned to that suspect
 value.
 
-An exact authored control score (see `tests/BENCHMARK.md`) gives **100% pitch**
-and **92.9% duration** on a clean engraved PDF. Beam levels are decoded, beams
-are searched inside the staff as well as outside it, and two incorrect
-durations in the authored reference were fixed. The only remaining duration
-error is a flagged ( unbeamed ) eighth note; flag detection is not implemented.
-A higher beam-ink threshold (0.5) stopped lyric text from being misread as
-beams and kept the clean reference at 97.8%.
+An exact authored control score (see `tests/BENCHMARK.md`) now scores **100% on
+pitch, duration and measure length**. Beam levels are decoded, beams are
+searched inside the staff, and a flagged eighth is inferred from meter and
+marked as inferred rather than guessed silently. Two incorrect durations in the
+authored reference were fixed. A beam-ink threshold of 0.5 stopped lyric text
+being read as beams, keeping the clean reference at 97.8%.
 
 ### Blue Danube pencilled material
 
