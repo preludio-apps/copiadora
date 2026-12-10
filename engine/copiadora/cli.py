@@ -12,6 +12,7 @@ import sys
 
 import numpy as np
 from pathlib import Path
+from PIL import Image
 
 from . import export, interpret, layout, symbols
 from .benchmark import score_files
@@ -363,8 +364,23 @@ def _cmd_prepare_control(args: argparse.Namespace) -> int:
     pdf.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([mscore, "-o", str(pdf), str(score)], check=True)
     document = pdfium.PdfDocument(str(pdf))
-    document[0].render(scale=args.scale).to_pil().save(png)
+    image = document[0].render(scale=args.scale).to_pil()
+    image.save(png)
     print("wrote %s (%dx)" % (png, args.scale))
+
+    import cv2
+
+    degraded_image = document[0].render(scale=args.degraded_scale).to_pil()
+    gray = np.asarray(degraded_image.convert("L")).astype(np.float32)
+    height, width = gray.shape
+    matrix = cv2.getRotationMatrix2D((width / 2, height / 2), 1.5, 1.0)
+    gray = cv2.warpAffine(gray, matrix, (width, height), borderValue=255)
+    gray = cv2.GaussianBlur(gray, (3, 3), 0)
+    gray = np.clip(gray + np.random.default_rng(7).normal(0, 8, gray.shape), 0, 255)
+    degraded = Path(args.degraded)
+    degraded.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(gray.astype(np.uint8)).save(degraded)
+    print("wrote %s (skew, blur, noise)" % degraded)
     return 0
 
 
@@ -498,6 +514,13 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     control.add_argument("--scale", type=float, default=5.0)
+    control.add_argument("--degraded-scale", type=float, default=3.0)
+    control.add_argument(
+        "--degraded",
+        default=str(
+            Path(__file__).parents[2] / "tests" / "source-pdfs" / "_render" / "control_degraded.png"
+        ),
+    )
     control.set_defaults(func=_cmd_prepare_control)
 
     doctor = sub.add_parser("doctor", help="check local model and tool availability")

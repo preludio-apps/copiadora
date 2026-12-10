@@ -235,3 +235,18 @@ default: on the control and clean references it introduced false rests and
 broke scores, so it is not enabled until rest detection is reliable. The Blue
 Danube reference still scores poorly with it enabled because the detector emits
 duplicate rest marks and misses one pencilled note.
+
+## Degraded control (robustness probe)
+
+`copiadora prepare-control` also writes a skewed, blurred and noisy render of
+the exact control score. Scored with rests excluded:
+
+```
+written pitch:  100.0%
+duration:        21.4%
+```
+
+All noteheads are found with correct pitches, but beam levels collapse under
+blur/noise, so most durations are wrong. This isolates beam detection as the
+next robustness target; it is recorded with a zero accuracy threshold so the
+daily check keeps passing while the gap is visible in the results.

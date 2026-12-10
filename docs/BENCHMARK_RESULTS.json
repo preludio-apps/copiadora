@@ -70,5 +70,22 @@
     "ink": {},
     "staves": 1,
     "detections": 30
+  },
+  "control_degraded": {
+    "metrics": {
+      "slots": 14,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 0.21428571428571427,
+      "note_accuracy": 0.21428571428571427,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 4,
+      "measures_result": 4,
+      "measures_matched": 4,
+      "measure_length_accuracy": 0.25
+    },
+    "ink": {},
+    "staves": 1,
+    "detections": 31
   }
 }

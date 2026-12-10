@@ -69,5 +69,24 @@
     "min_note_accuracy": 0.95,
     "clef": "auto",
     "auto_parts": true
+  },
+  {
+    "name": "control_degraded",
+    "source": "../tests/source-pdfs/_render/control_degraded.png",
+    "page": 0,
+    "scale": 1,
+    "staves": [
+      0
+    ],
+    "single": true,
+    "beats": 4,
+    "key": 1,
+    "clef": "G",
+    "passage": "60:1830",
+    "ink_threshold": 0.45,
+    "reference": "../tests/scores/control_engraved.musicxml",
+    "flatten": false,
+    "min_note_accuracy": 0.0,
+    "notes_only": true
   }
 ]
