@@ -117,7 +117,9 @@ excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
 `scripts/review.sh <pdf>` recognises a staff, writes a review report and opens
 the SwiftUI panel. `recognise-model --json` emits a machine-readable summary.
 
-`copiadora doctor` reports missing models or tools.
+`scripts/package.sh [out.dmg]` builds an unsigned development DMG with the
+engine, models, notices and the review panel. `copiadora doctor` reports missing
+models or tools.
 
 `copiadora prepare-control` engraves the control score with MuseScore and renders
 its PNG; run it before `copiadora benchmark --out docs/BENCHMARK_RESULTS.json`,
