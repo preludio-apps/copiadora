@@ -80,7 +80,7 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if any(index < 0 or index >= len(staves) for index in indices):
         raise SystemExit("stave index out of range; page has %d staves" % len(staves))
-    if args.single:
+    if single:
         score = interpret.build_single_part_score(
             detections, indices, "Part 1", beats=args.beats
         )
@@ -128,7 +128,13 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
             for item in detections
             if low <= (item.xyxy[0] + item.xyxy[2]) / 2.0 <= high
         ]
-    indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
+    if args.auto_parts:
+        systems = layout.group_systems(staves)
+        indices = systems[0] if systems else []
+        single = len(indices) == 1
+    else:
+        indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
+        single = args.single
     key = (
         model_bridge.infer_key(detections)
         if str(args.key) == "auto"
@@ -139,7 +145,7 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
         if args.clef == "auto"
         else args.clef
     )
-    if args.single:
+    if single:
         score = interpret.build_single_part_score(
             model_bridge.to_detections(
                 detections, staves, gray, clef, key, include_rests=args.rests
@@ -289,8 +295,14 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                 else case.get("clef", "G")
             )
             converted = model_bridge.to_detections(detections, staves, gray, clef, key)
-            indices = case["staves"]
-            if case.get("single"):
+            if case.get("auto_parts"):
+                systems = layout.group_systems(staves)
+                indices = systems[0] if systems else []
+                single = len(indices) == 1
+            else:
+                indices = case["staves"]
+                single = case.get("single", False)
+            if single:
                 score = interpret.build_single_part_score(
                     converted, indices, "Part 1", beats=case["beats"]
                 )
@@ -449,6 +461,7 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--staves", help="comma-separated upper/lower staff indices")
     model_rec.add_argument("--title", default="")
     model_rec.add_argument("--single", action="store_true", help="build a one-part score")
+    model_rec.add_argument("--auto-parts", action="store_true", help="use the first detected system")
     model_rec.add_argument("--beats", type=float, default=4.0)
     model_rec.add_argument("--key", default="0", help="key fifths or auto")
     model_rec.add_argument(

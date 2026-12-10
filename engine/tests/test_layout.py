@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 from pathlib import Path
 
-from copiadora.layout import detect_staves, detect_staves_robust
+from copiadora.layout import Staff, detect_staves, detect_staves_robust, group_systems
 
 SOURCES = Path(__file__).resolve().parents[2] / "tests" / "source-pdfs"
 
@@ -73,3 +73,13 @@ class RobustStaffTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SystemGroupingTests(unittest.TestCase):
+    def test_two_staff_system_and_single_staff_system(self):
+        staves = [
+            Staff(0, [100.0, 110.0, 120.0, 130.0, 140.0]),
+            Staff(1, [200.0, 210.0, 220.0, 230.0, 240.0]),
+            Staff(2, [500.0, 510.0, 520.0, 530.0, 540.0]),
+        ]
+        self.assertEqual(group_systems(staves), [[0, 1], [2]])

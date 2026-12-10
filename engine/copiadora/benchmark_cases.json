@@ -24,10 +24,6 @@
     "source": "../tests/source-pdfs/Jingle Bells Trumpet 2.pdf",
     "page": 0,
     "scale": 3,
-    "staves": [
-      3
-    ],
-    "single": true,
     "beats": 2,
     "key": "auto",
     "passage": "391:1130",
@@ -37,17 +33,17 @@
     "flatten": true,
     "notes_only": true,
     "min_note_accuracy": 0.6,
-    "clef": "auto"
+    "clef": "auto",
+    "staves": [
+      3
+    ],
+    "single": true
   },
   {
     "name": "blue_danube",
     "source": "../tests/source-pdfs/Blue Danube Trumpet 2.pdf",
     "page": 0,
     "scale": 3,
-    "staves": [
-      0
-    ],
-    "single": true,
     "beats": 3,
     "key": 0,
     "passage": "300:900",
@@ -56,17 +52,14 @@
     "reference": "../tests/scores/blue_danube_walzer.musicxml",
     "flatten": true,
     "min_note_accuracy": 0.95,
-    "clef": "auto"
+    "clef": "auto",
+    "auto_parts": true
   },
   {
     "name": "control_engraved",
     "source": "../tests/source-pdfs/_render/control_hi.png",
     "page": 0,
     "scale": 1,
-    "staves": [
-      0
-    ],
-    "single": true,
     "beats": 4,
     "key": "auto",
     "passage": "100:3050",
@@ -74,6 +67,7 @@
     "reference": "../tests/scores/control_engraved.musicxml",
     "flatten": false,
     "min_note_accuracy": 0.95,
-    "clef": "auto"
+    "clef": "auto",
+    "auto_parts": true
   }
 ]

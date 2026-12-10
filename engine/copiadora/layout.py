@@ -222,6 +222,26 @@ def detect_staves_robust(
     return [Staff(index=index, lines=lines) for index, lines in enumerate(refined)]
 
 
+def group_systems(staves: List[Staff]) -> List[List[int]]:
+    """Group staff indices into systems by vertical proximity.
+
+    Staves in one system are separated by less than about seven staff spaces;
+    systems are farther apart. This is a heuristic and is exposed as opt-in.
+    """
+    if not staves:
+        return []
+    systems: List[List[int]] = [[0]]
+    for index in range(1, len(staves)):
+        previous = staves[index - 1]
+        gap = staves[index].top - previous.bottom
+        threshold = max(previous.spacing, staves[index].spacing) * 7.0
+        if gap <= threshold:
+            systems[-1].append(index)
+        else:
+            systems.append([index])
+    return systems
+
+
 def annotate(image: ImageSource, staves: List[Staff], path: str, page: int = 0, scale: float = 3.0) -> None:
     """Draw detected staff lines in red over the page, for inspection."""
     rgb = render_page(image, page=page, scale=scale).copy()
