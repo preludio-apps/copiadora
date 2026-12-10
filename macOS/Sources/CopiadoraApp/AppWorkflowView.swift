@@ -66,12 +66,14 @@ struct AppWorkflowView: View {
         let page = arguments.count > 1 ? arguments[1] : "0"
         let staves = arguments.count > 2 ? arguments[2] : "0"
         let executable = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
-        var root = (executable as NSString).deletingLastPathComponent
-        for _ in 0..<3 { root = (root as NSString).deletingLastPathComponent }
+        let exeDir = (executable as NSString).deletingLastPathComponent
+        let resources = (exeDir as NSString).lastPathComponent == "MacOS"
+            ? (exeDir as NSString).deletingLastPathComponent + "/Resources"
+            : ((exeDir as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
         let engine = ProcessInfo.processInfo.environment["COPIADORA_ENGINE_DIR"]
-            ?? root + "/engine"
+            ?? resources + "/engine"
         let python = ProcessInfo.processInfo.environment["COPIADORA_PY"]
-            ?? "/Users/farias/Library/Application Support/PDFtoScore/engines/homr-venv/bin/python"
+            ?? resources + "/runtime/venv/bin/python"
         let report = "/tmp/copiadora-app-review.json"
         let output = "/tmp/copiadora-app-score.musicxml"
         let decisions = "/tmp/copiadora-app-decisions.json"

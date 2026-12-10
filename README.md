@@ -6,6 +6,8 @@ Copiadora turns a printed musical score — a digital PDF, a scan, or a
 photograph — into editable notation, and exports MusicXML for MuseScore and
 other notation editors. Everything runs on your Mac. Nothing is uploaded.
 
+Repository: https://github.com/preludio-apps/copiadora
+
 > Status: **development / recognition prototype**. Import, staff and symbol
 > detection, pitch and duration interpretation, MusicXML export, handwritten-ink
 > approval and a SwiftUI review panel all exist as command-line tools and a
