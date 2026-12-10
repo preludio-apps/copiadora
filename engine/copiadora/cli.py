@@ -356,7 +356,10 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
+
     parser = argparse.ArgumentParser(prog="copiadora")
+    parser.add_argument("--version", action="version", version="copiadora " + __version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
     score = sub.add_parser("score", help="compare an engine result with a reference transcription")
