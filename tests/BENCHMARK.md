@@ -141,7 +141,7 @@ beams on the clean reference.
   notes are printed and which are handwritten, and record the user's decision
   for each, rather than reducing them to one undifferentiated note list.
   A labelled calibration set exists at `tests/labels/blue_danube_p1_ink.json`
-  (13 pencilled, 22 printed noteheads on page 1); scores and limits are in
+  (23 pencilled, 32 printed noteheads on pages 1-2); scores and limits are in
   `docs/DIAGNOSTICS.md`.
 
 Because engine measure boundaries do not match the reference, use

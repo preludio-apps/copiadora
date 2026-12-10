@@ -8,11 +8,8 @@ import numpy as np
 
 from copiadora.ink import pencil_confidence
 
-LABELS = (
-    Path(__file__).resolve().parents[2]
-    / "tests"
-    / "labels"
-    / "blue_danube_p1_ink.json"
+LABELS = list(
+    (Path(__file__).resolve().parents[2] / "tests" / "labels").glob("blue_danube_p*_ink.json")
 )
 
 
@@ -38,32 +35,34 @@ class InkTests(unittest.TestCase):
         gray = np.full((20, 20), 255, dtype=np.uint8)
         self.assertEqual(pencil_confidence(gray, [0, 0, 0, 0]), 0.0)
 
-    @unittest.skipUnless(LABELS.exists(), "pencil labels not present")
+    @unittest.skipUnless(LABELS, "pencil labels not present")
     def test_calibration_set_separates_printed_from_pencil(self):
         from copiadora.importing import render_page
 
-        data = json.loads(LABELS.read_text())
-        records = data["records"]
-        threshold = data["threshold"]
-        by_page: dict = {}
-        for record in records:
-            by_page.setdefault(record.get("page", 1), []).append(record)
-        for page, page_records in by_page.items():
-            gray = np.asarray(
-                render_page(
-                    str(LABELS.parents[1] / "source-pdfs" / "Blue Danube Trumpet 2.pdf"),
-                    page=page - 1,
-                    scale=3,
-                ).convert("L")
-            )
-            predicted = [
-                (record["label"] == "pencil")
-                == (pencil_confidence(gray, record["box"]) >= threshold)
-                for record in page_records
-            ]
-            self.assertTrue(
-                all(predicted), "ink threshold fails on page %d pencil notes" % page
-            )
+        for label_file in LABELS:
+            data = json.loads(label_file.read_text())
+            records = data["records"]
+            threshold = data["threshold"]
+            by_page: dict = {}
+            for record in records:
+                by_page.setdefault(record.get("page", 1), []).append(record)
+            for page, page_records in by_page.items():
+                gray = np.asarray(
+                    render_page(
+                        str(Path(__file__).resolve().parents[2] / "tests" / "source-pdfs" / "Blue Danube Trumpet 2.pdf"),
+                        page=page - 1,
+                        scale=3,
+                    ).convert("L")
+                )
+                predicted = [
+                    (record["label"] == "pencil")
+                    == (pencil_confidence(gray, record["box"]) >= threshold)
+                    for record in page_records
+                ]
+                self.assertTrue(
+                    all(predicted),
+                    "ink threshold fails in %s on page %d" % (label_file.name, page),
+                )
 
 
 if __name__ == "__main__":

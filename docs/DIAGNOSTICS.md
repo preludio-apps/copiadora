@@ -221,17 +221,18 @@ provisional threshold of 0.45:
 The clean page producing zero flags and the two scans producing some is
 encouraging, but those counts alone are not calibration.
 
-**Calibration set:** 35 noteheads on Blue Danube page 1 were labelled by visual
-ink density in 3–4x zoom crops — 13 pencilled (light grey noteheads) and 22
-printed (dark noteheads) — in `tests/labels/blue_danube_p1_ink.json`. The set
-covers both the cue-note passage and the repeated 3/8 passage. At threshold 0.45:
+**Calibration set:** 55 noteheads across Blue Danube pages 1 and 2 were labelled
+by ink density in 3–4x zoom crops — 23 pencilled and 32 printed — in
+`tests/labels/blue_danube_p1_ink.json` and `blue_danube_p2_ink.json`. Page 1
+covers the cue-note and 3/8 passages; page 2 uses only extreme-density cases,
+with ambiguous mid-grey marks excluded. At threshold 0.45:
 
 | Label | Score range |
 | --- | --- |
-| printed (22) | 0.05 – 0.28 |
-| pencil (13) | 0.74 – 1.00 |
+| printed (32) | 0.04 – 0.28 |
+| pencil (23) | 0.70 – 1.00 |
 
-All 35 are classified correctly, and the two groups are well separated. This
+All 55 are classified correctly, and the two groups are well separated. This
 is still a single-page, author-labelled set, so it validates the signal but not
 generalisation. Nothing is included or excluded on the basis of this score; a
 regression test now checks the separation. Page 2 contains grey smudges beside
