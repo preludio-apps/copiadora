@@ -18,16 +18,16 @@ class BeamLevelTests(unittest.TestCase):
 
     def test_single_beam_is_eighth_level(self):
         gray = np.full((120, 160), 255, dtype=np.uint8)
-        gray[18:21, 44:86] = 0
+        gray[10:15, 44:86] = 0
         staff = Staff(0, [30.0, 40.0, 50.0, 60.0, 70.0])
         levels = beam_levels(gray, self._notes(), staff)
         self.assertEqual(levels, {0: 1, 1: 1})
 
     def test_two_beams_are_sixteenth_level(self):
         gray = np.full((120, 160), 255, dtype=np.uint8)
-        gray[14:17, 44:86] = 0
-        gray[18:21, 44:86] = 0
-        staff = Staff(0, [30.0, 40.0, 50.0, 60.0, 70.0])
+        gray[1:5, 44:86] = 0
+        gray[8:12, 44:86] = 0
+        staff = Staff(0, [20.0, 30.0, 40.0, 50.0, 60.0])
         levels = beam_levels(gray, self._notes(), staff)
         self.assertEqual(levels, {0: 2, 1: 2})
 

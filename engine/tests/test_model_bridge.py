@@ -33,7 +33,7 @@ class MappingTests(unittest.TestCase):
     def test_beam_between_two_notes(self):
         gray = np.full((120, 200), 255, dtype=np.uint8)
         staff = Staff(0, [20.0, 30.0, 40.0, 50.0, 60.0])
-        gray[12:15, 40:100] = 0  # beam above the staff, joining the two stems
+        gray[8:14, 40:100] = 0  # beam above the staff, joining the two stems
         notes = [
             Note(x=45, y=40, pitch="A4", quarters=1, note_type="quarter", filled=True, has_stem=True, confidence=1),
             Note(x=95, y=40, pitch="A4", quarters=1, note_type="quarter", filled=True, has_stem=True, confidence=1),

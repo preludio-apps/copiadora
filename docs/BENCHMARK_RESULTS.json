@@ -75,14 +75,14 @@
     "metrics": {
       "slots": 14,
       "pitch_accuracy": 1.0,
-      "duration_accuracy": 0.2857142857142857,
-      "note_accuracy": 0.2857142857142857,
+      "duration_accuracy": 0.8571428571428571,
+      "note_accuracy": 0.8571428571428571,
       "missing": 0,
       "extra": 0,
       "measures_reference": 4,
       "measures_result": 4,
       "measures_matched": 4,
-      "measure_length_accuracy": 0.5
+      "measure_length_accuracy": 1.0
     },
     "ink": {},
     "staves": 1,
