@@ -2,16 +2,18 @@ import AppKit
 import PDFKit
 import SwiftUI
 
-let sharedReviewModel = ReviewModel()
+public let sharedReviewModel = ReviewModel()
 
-struct InkReviewView: View {
-    @ObservedObject var model: ReviewModel
+public struct InkReviewView: View {
+    @ObservedObject public var model: ReviewModel
+
+    public init(model: ReviewModel) { self.model = model }
 
     private var arguments: [String] {
         Array(CommandLine.arguments.dropFirst())
     }
 
-    var body: some View {
+    public var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Text("Copiadora — handwritten ink review")
@@ -123,15 +125,17 @@ struct InkReviewView: View {
     }
 
     private func load() {
-        guard arguments.count >= 2 else {
+        let pdf = model.pdfPath ?? (arguments.count >= 1 ? arguments[0] : "")
+        let reportPath = model.reportPath ?? (arguments.count >= 2 ? arguments[1] : "")
+        guard !pdf.isEmpty && !reportPath.isEmpty else {
             model.status = "Usage: CopiadoraReview <pdf> <review.json> [decisions-out.json]"
             return
         }
         do {
-            let reportURL = URL(fileURLWithPath: arguments[1])
+            let reportURL = URL(fileURLWithPath: reportPath)
             model.report = try JSONDecoder().decode(InkReport.self, from: Data(contentsOf: reportURL))
             model.decisions = Dictionary(uniqueKeysWithValues: (model.report?.candidates ?? []).map { ($0.id, $0.decision) })
-            model.pageImage = try renderPage(arguments[0], report: model.report!)
+            model.pageImage = try renderPage(pdf, report: model.report!)
             model.status = "\(model.report?.candidates.count ?? 0) pencilled notes"
         } catch {
             model.status = "Error: \(error.localizedDescription)"
@@ -164,9 +168,10 @@ struct InkReviewView: View {
     }
 
     private func saveDecisions() {
-        let output = arguments.count >= 3
-            ? arguments[2]
-            : NSString(string: "~/Desktop/copiadora-decisions.json").expandingTildeInPath
+        let output = model.decisionsPath
+            ?? (arguments.count >= 3
+                ? arguments[2]
+                : NSString(string: "~/Desktop/copiadora-decisions.json").expandingTildeInPath)
         do {
             let data = try JSONSerialization.data(withJSONObject: model.decisions, options: [.prettyPrinted])
             try data.write(to: URL(fileURLWithPath: output))

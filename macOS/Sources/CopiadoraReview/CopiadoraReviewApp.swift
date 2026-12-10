@@ -1,3 +1,4 @@
+import CopiadoraUI
 import SwiftUI
 
 @main

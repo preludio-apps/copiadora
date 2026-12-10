@@ -14,9 +14,11 @@ cp -R "$ROOT/docs/third-party/." "$STAGE/docs/third-party/"
 cp -R "$ROOT/engine/copiadora" "$STAGE/engine/"
 cp -R "$ROOT/engine/models" "$STAGE/engine/models" 2>/dev/null || true
 cp "$ROOT/README.md" "$STAGE/"
-if [ -x "$ROOT/macOS/.build/debug/CopiadoraReview" ]; then
-  cp "$ROOT/macOS/.build/debug/CopiadoraReview" "$STAGE/macOS/"
-fi
+for app in CopiadoraReview CopiadoraApp; do
+  if [ -x "$ROOT/macOS/.build/debug/$app" ]; then
+    cp "$ROOT/macOS/.build/debug/$app" "$STAGE/macOS/"
+  fi
+done
 
 hdiutil create -volname Copiadora -srcfolder "$STAGE" -ov -format UDZO "$OUT"
 rm -rf "$STAGE"
