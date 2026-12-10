@@ -18,7 +18,9 @@ from .importing import render_page
 
 
 def _cmd_score(args: argparse.Namespace) -> int:
-    report = score_files(args.reference, args.result, flattened=args.flatten)
+    report = score_files(
+        args.reference, args.result, flattened=args.flatten, notes_only=args.notes_only
+    )
     if args.json:
         print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
     else:
@@ -223,6 +225,9 @@ def build_parser() -> argparse.ArgumentParser:
     score.add_argument("--json", action="store_true", help="emit machine-readable metrics")
     score.add_argument(
         "--flatten", action="store_true", help="compare notes in order, ignoring measure numbers"
+    )
+    score.add_argument(
+        "--notes-only", action="store_true", help="ignore rests when comparing"
     )
     score.set_defaults(func=_cmd_score)
 

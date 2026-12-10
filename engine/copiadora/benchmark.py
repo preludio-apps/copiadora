@@ -236,7 +236,23 @@ def compare_flattened(expected: Score, actual: Score) -> Report:
     return report
 
 
-def score_files(reference_path: str, result_path: str, flattened: bool = False) -> Report:
+def score_files(
+    reference_path: str,
+    result_path: str,
+    flattened: bool = False,
+    notes_only: bool = False,
+) -> Report:
     expected = musicxml.parse(reference_path)
     actual = musicxml.parse(result_path)
+    if notes_only:
+        from dataclasses import replace
+
+        expected.parts = [
+            replace(part, events=[event for event in part.events if event.token != "REST"])
+            for part in expected.parts
+        ]
+        actual.parts = [
+            replace(part, events=[event for event in part.events if event.token != "REST"])
+            for part in actual.parts
+        ]
     return compare_flattened(expected, actual) if flattened else compare(expected, actual)

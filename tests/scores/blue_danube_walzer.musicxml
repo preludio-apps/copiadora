@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="3.1">
+  <work><work-title>Blue Danube - trumpet II in F, 3/4 passage</work-title></work>
+  <identification>
+    <creator type="composer">Johann Strauss II</creator>
+    <encoding><software>Copiadora benchmark reference</software><encoding-date>2026-12-09</encoding-date></encoding>
+    <miscellaneous>
+      <miscellaneous-field name="reference-status">Provisional: HOMR reading of printed notes, visually checked for staff position. Pencilled noteheads are deliberately excluded pending user approval.</miscellaneous-field>
+      <miscellaneous-field name="source">Blue Danube Trumpet 2.pdf page 1, Tempo di Walzer, measures 9-13</miscellaneous-field>
+    </miscellaneous>
+  </identification>
+  <part-list><score-part id="P1"><part-name>Trumpet II in F</part-name></score-part></part-list>
+  <part id="P1">
+    <measure number="9">
+      <attributes>
+        <divisions>4</divisions>
+        <key><fifths>0</fifths><mode>major</mode></key>
+        <time><beats>3</beats><beat-type>4</beat-type></time>
+        <clef><sign>G</sign><line>2</line></clef>
+      </attributes>
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="10">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="11">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="12">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+    </measure>
+    <measure number="13">
+      <note><pitch><step>E</step><octave>4</octave></pitch><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+      <note><rest/><duration>4</duration><type>quarter</type></note>
+    </measure>
+  </part>
+</score-partwise>

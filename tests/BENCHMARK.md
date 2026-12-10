@@ -206,3 +206,25 @@ Pitch remains at 33.3% because the flattened note sequences are misaligned by
 extra detections, and "both" falls as a consequence. Flags, sixteenths and
 automatic key detection are still missing. These numbers are provisional because
 the reference itself is HOMR-derived.
+
+## Blue Danube provisional reference
+
+`tests/scores/blue_danube_walzer.musicxml` covers five 3/4 measures on page 1
+(measures 9-13): printed E4 quarter plus two quarter rests in each. The printed
+notes were taken from HOMR and checked for staff position; pencilled noteheads
+are deliberately excluded pending approval and are labelled in
+`tests/labels/blue_danube_p1_ink.json`.
+
+Scored with `--flatten --notes-only` (rests excluded, since rest detection is
+not implemented) and with all pencilled candidates set to `ignore`:
+
+```
+slots: 5   missing: 0   extra: 2
+written pitch:  80.0%
+duration:       80.0%
+both:           80.0%
+```
+
+The two extra notes are printed notes from outside the selected passage; the
+engine does not yet detect rests. This is a provisional reference, not a
+verified ground truth.
