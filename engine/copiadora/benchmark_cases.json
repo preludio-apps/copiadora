@@ -15,7 +15,8 @@
     "key": 0,
     "ink_threshold": 0.45,
     "reference": "../tests/scores/au_clair_de_la_lune.musicxml",
-    "flatten": false
+    "flatten": false,
+    "min_note_accuracy": 0.95
   },
   {
     "name": "jingle_bells",
@@ -33,7 +34,8 @@
     "decisions": "../tests/decisions/jingle_bells_include.json",
     "reference": "../tests/scores/jingle_bells_m27_31.musicxml",
     "flatten": true,
-    "notes_only": true
+    "notes_only": true,
+    "min_note_accuracy": 0.6
   },
   {
     "name": "blue_danube",
@@ -50,7 +52,8 @@
     "ink_threshold": 0.35,
     "decisions": "../tests/decisions/blue_danube_ignore.json",
     "reference": "../tests/scores/blue_danube_walzer.musicxml",
-    "flatten": true
+    "flatten": true,
+    "min_note_accuracy": 0.95
   },
   {
     "name": "control_engraved",
@@ -66,6 +69,7 @@
     "passage": "100:3050",
     "ink_threshold": 0.45,
     "reference": "../tests/scores/control_engraved.musicxml",
-    "flatten": false
+    "flatten": false,
+    "min_note_accuracy": 0.95
   }
 ]

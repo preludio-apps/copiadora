@@ -3,7 +3,7 @@
 Guiding rule: **prove recognition before building the interface.** Every phase
 ends with a testable result, not a feature count.
 
-## Phase 0 — Foundation (current)
+## Phase 0 — Foundation (complete)
 
 Repository, architecture, licensing, dependency register, roadmap, benchmark,
 licence texts, test-score policy.
@@ -11,7 +11,7 @@ licence texts, test-score policy.
 **Done when:** the project has a documented architecture, a clear licence
 policy, and a reproducible benchmark with at least one reference transcription.
 
-## Phase 1 — Recognition prototype
+## Phase 1 — Recognition prototype (in progress)
 
 Priority: highest. Purpose: establish whether Copiadora can read real notation
 well enough to justify the rest.

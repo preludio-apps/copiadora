@@ -6,13 +6,13 @@ Copiadora turns a printed musical score — a digital PDF, a scan, or a
 photograph — into editable notation, and exports MusicXML for MuseScore and
 other notation editors. Everything runs on your Mac. Nothing is uploaded.
 
-> Status: **Phase 1 — recognition prototype**. Document import, staff
-> detection, notehead detection, pitch assignment, barlines, measure assembly
-> and MusicXML export now run end to end. The first benchmark passage scores
-> **100% written pitch, 100% duration, 100% measure length** against its
-> verified reference — on a clean digital score with known staff indices and
-> treble clef, and without rests, accidentals, beams, ties, key-signature
-> detection or lyrics. See `tests/BENCHMARK.md`.
+> Status: **development / recognition prototype**. Import, staff and symbol
+> detection, pitch and duration interpretation, MusicXML export, handwritten-ink
+> approval and a SwiftUI review panel all exist as command-line tools and a
+> prototype panel. Exact control and Blue Danube passages score 100% on pitch,
+> duration and measure length; the clean recorder reference scores 97.8%.
+> Nothing is packaged or published yet. See `tests/BENCHMARK.md` and
+> `docs/BENCHMARK_RESULTS.json`.
 
 ## What it is
 

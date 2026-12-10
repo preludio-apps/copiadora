@@ -1,7 +1,7 @@
 """Command-line entry point for the Copiadora engine.
 
-Phase 1 only exposes the benchmark scorer. Recognition subcommands are added as
-the pipeline stages appear; empty stubs are deliberately not provided.
+Engine command line: recognition, detection, benchmarking and benchmark asset
+preparation. The desktop application lives in `macOS/`.
 """
 
 from __future__ import annotations
@@ -281,6 +281,14 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     print(output)
     if args.out:
         Path(args.out).write_text(output + "\n", encoding="utf-8")
+    if args.check:
+        for case in cases:
+            result = results.get(case["name"], {})
+            accuracy = result.get("metrics", {}).get("note_accuracy", 0.0)
+            if accuracy < case.get("min_note_accuracy", 0.0):
+                print("FAIL %s: %.3f" % (case["name"], accuracy))
+                return 1
+        print("OK")
     return 0
 
 
@@ -411,6 +419,7 @@ def build_parser() -> argparse.ArgumentParser:
     bench = sub.add_parser("benchmark", help="run all configured benchmark cases")
     bench.add_argument("--cases", default=str(Path(__file__).with_name("benchmark_cases.json")))
     bench.add_argument("--out", help="write results JSON")
+    bench.add_argument("--check", action="store_true", help="fail if a case falls below its threshold")
     bench.set_defaults(func=_cmd_benchmark)
 
     detect = sub.add_parser("detect", help="run the Copista ONNX symbol detector")
