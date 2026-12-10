@@ -94,7 +94,7 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
         score, load_decisions(args.decisions), args.ink_threshold
     )
     score.title = args.title
-    score.key_fifths = args.key
+    score.key_fifths = key
     export.write_musicxml(score, args.out)
     if args.review_report:
         with open(args.review_report, "w", encoding="utf-8") as handle:
@@ -126,10 +126,20 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
             if low <= (item.xyxy[0] + item.xyxy[2]) / 2.0 <= high
         ]
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
+    key = (
+        model_bridge.infer_key(detections)
+        if str(args.key) == "auto"
+        else int(args.key)
+    )
+    clef = (
+        model_bridge.infer_clef(detections)
+        if args.clef == "auto"
+        else args.clef
+    )
     if args.single:
         score = interpret.build_single_part_score(
             model_bridge.to_detections(
-                detections, staves, gray, args.clef, args.key, include_rests=args.rests
+                detections, staves, gray, clef, key, include_rests=args.rests
             ),
             indices,
             "Part 1",
@@ -138,7 +148,7 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     else:
         score = model_bridge.recognise_model(
             detections, staves, gray, indices, ["Part 1", "Part 2"],
-            clef=args.clef, fifths=args.key, include_rests=args.rests,
+            clef=clef, fifths=key, include_rests=args.rests,
         )
     from .review import apply_decisions, load_decisions
 
@@ -155,7 +165,7 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
         }
     )
     score.title = args.title
-    score.key_fifths = args.key
+    score.key_fifths = key
     export.write_musicxml(score, args.out)
     if args.review_report:
         with open(args.review_report, "w", encoding="utf-8") as handle:
@@ -262,9 +272,17 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                     for item in detections
                     if low <= (item.xyxy[0] + item.xyxy[2]) / 2.0 <= high
                 ]
-            converted = model_bridge.to_detections(
-                detections, staves, gray, "G", case.get("key", 0)
+            key = (
+                model_bridge.infer_key(detections)
+                if str(case.get("key", 0)) == "auto"
+                else int(case.get("key", 0))
             )
+            clef = (
+                model_bridge.infer_clef(detections)
+                if case.get("clef", "G") == "auto"
+                else case.get("clef", "G")
+            )
+            converted = model_bridge.to_detections(detections, staves, gray, clef, key)
             indices = case["staves"]
             if case.get("single"):
                 score = interpret.build_single_part_score(
@@ -421,12 +439,12 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("document")
     model_rec.add_argument("--page", type=int, default=0)
     model_rec.add_argument("--scale", type=float, default=3.0)
-    model_rec.add_argument("--clef", default="G", choices=["G", "F", "C"])
+    model_rec.add_argument("--clef", default="G", choices=["G", "F", "C", "auto"])
     model_rec.add_argument("--staves", help="comma-separated upper/lower staff indices")
     model_rec.add_argument("--title", default="")
     model_rec.add_argument("--single", action="store_true", help="build a one-part score")
     model_rec.add_argument("--beats", type=float, default=4.0)
-    model_rec.add_argument("--key", type=int, default=0, help="key signature fifths")
+    model_rec.add_argument("--key", default="0", help="key fifths or auto")
     model_rec.add_argument(
         "--passage", "--x-range", dest="x_range",
         help="restrict detections to MIN:MAX horizontal pixels",

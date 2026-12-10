@@ -55,6 +55,43 @@ def _otsu(values: List[float]) -> float:
     return threshold
 
 
+def infer_key(detections: list) -> int:
+    """Infer key fifths from detector key-signature classes.
+
+    In the Copista taxonomy observed here ``keySig_1f`` is one sharp and
+    ``keySig_1s`` is one flat; the mapping covers up to seven. Returns 0 when
+    no confident signature is present.
+    """
+    votes = []
+    for item in detections:
+        cls = item.cls
+        if not cls.startswith("keySig_") or cls == "keySig_0":
+            continue
+        tail = cls[len("keySig_") :]
+        if len(tail) < 2 or not tail[0].isdigit():
+            continue
+        count = int(tail[0])
+        if tail[1] == "f":
+            votes.append(count)
+        elif tail[1] == "s":
+            votes.append(-count)
+    if not votes:
+        return 0
+    return int(np.median(votes)) if len(votes) % 2 else int(votes[len(votes) // 2])
+
+
+def infer_clef(detections: list) -> str:
+    """Infer the clef from detector classes; treble is the safe default."""
+    for item in detections:
+        if item.cls.startswith("clef_G"):
+            return "G"
+        if item.cls.startswith("clef_F"):
+            return "F"
+        if item.cls.startswith("clef_C"):
+            return "C"
+    return "G"
+
+
 def to_detections(
     detections: list,
     staves: List[Staff],
@@ -150,6 +187,20 @@ def to_detections(
                 if items[index].attrs.get("dots") == "1":
                     note.quarters *= 1.5
                     note.dot = True
+
+        widths = [
+            item.xyxy[2] - item.xyxy[0]
+            for index, item in enumerate(items)
+            if notes[index].pitch != "REST" and item.xyxy[2] > item.xyxy[0]
+        ]
+        if len(widths) >= 4:
+            typical = float(np.median(widths))
+            for index, note in enumerate(notes):
+                box = items[index].xyxy
+                width = box[2] - box[0]
+                if note.pitch != "REST" and width > 0 and width < typical * 0.75:
+                    note.cue = True
+                    note.cue_confidence = float(1.0 - width / typical)
 
         bars.sort()
         unique: List[float] = []

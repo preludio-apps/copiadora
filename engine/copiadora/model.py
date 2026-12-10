@@ -25,6 +25,8 @@ class Note:
     source_x: Optional[float] = None
     source_y: Optional[float] = None
     source_box: Optional[List[float]] = None
+    cue: bool = False
+    cue_confidence: float = 0.0
     inferred: bool = False
 
 

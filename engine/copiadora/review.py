@@ -49,6 +49,8 @@ def collect_candidates(score: Score, threshold: float = DEFAULT_THRESHOLD) -> Li
                             "source_y": note.source_y,
                             "box": note.source_box,
                             "pencil": round(note.pencil_confidence, 3),
+                            "cue": note.cue,
+                            "cue_confidence": round(note.cue_confidence, 3),
                             "decision": "pending",
                         }
                     )
@@ -100,6 +102,9 @@ def apply_decisions(
     for entry in report["candidates"]:
         counts[entry["decision"]] = counts.get(entry["decision"], 0) + 1
     report["counts"] = counts
+    report["cue_candidates"] = [
+        entry for entry in report["candidates"] if entry["cue"]
+    ]
     return score, report
 
 
