@@ -9,7 +9,8 @@ ROOT="$HERE/.."
 PDF="${1:?usage: review.sh <pdf> [decisions.json]}"
 DECISIONS="${2:-}"
 REPORT="$(mktemp "${TMPDIR:-/tmp}/copiadora-review.XXXXXX.json")"
-PY="${PYTHON:-python3}"
+PY="${PYTHON:-$HOME/Library/Application Support/PDFtoScore/engines/homr-venv/bin/python}"
+[ -x "$PY" ] || PY=python3
 
 ARGS=(
   "$PDF"

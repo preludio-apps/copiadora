@@ -4,7 +4,8 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENGINE="$HERE/../engine"
-PY="${PYTHON:-python3}"
+PY="${PYTHON:-$HOME/Library/Application Support/PDFtoScore/engines/homr-venv/bin/python}"
+[ -x "$PY" ] || PY=python3
 
 cd "$ENGINE"
 "$PY" -m copiadora.cli prepare-control
