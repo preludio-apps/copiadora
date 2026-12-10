@@ -193,9 +193,11 @@ staccato marks above the noteheads. The engine is not tuned to that suspect
 value.
 
 An exact authored control score (see `tests/BENCHMARK.md`) gives **100% pitch**
-and **57.1% duration** on a clean engraved PDF. That isolates the remaining
-duration problem: beam level (sixteenths read as eighths) and beams wrongly
-attributed to adjacent quarter notes.
+and **64.3% duration** on a clean engraved PDF. Beam levels are now decoded, so
+sixteenths are correct. What remains is beam *attribution*: a sixteenth's extra
+beam is partly assigned to its eighth-note neighbour, and two quarter notes are
+read as eighths. A higher beam-ink threshold (0.5) stopped lyric text from being
+misread as beams and restored the clean reference to 97.8%.
 
 ### Blue Danube pencilled material
 

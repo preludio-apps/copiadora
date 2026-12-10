@@ -106,15 +106,17 @@ Measured with the ONNX detector + bridge at a high-resolution render:
 ```
 slots: 14   missing: 0   extra: 0
 written pitch:  100.0%
-duration:       57.1%
-both:           57.1%
-measure length: 75.0%  (3/4 measures)
+duration:       64.3%
+both:           64.3%
+measure length: 50.0%  (2/4 measures)
 ```
 
-Pitch is exact, including ledger-line C4/D4 and F♯4. Duration errors are
-beam-related: sixteenths are read as eighths, and two quarter notes are read as
-eighths because a neighbouring beam is attributed to them. Beam-level detection
-is the next component.
+Pitch is exact, including ledger-line C4/D4 and F♯4. Beam **levels** are now
+decoded, so sixteenths are correct. Remaining duration errors are beam
+attribution: a beam belonging to a sixteenth is partly assigned to its
+eighth-note neighbour, and two quarter notes are read as eighths. Raising the
+beam ink threshold to 0.5 also removed lyric text that had been misread as
+beams on the clean reference, restoring that regression to 97.8%.
 
 ## Status
 

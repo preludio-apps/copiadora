@@ -15,7 +15,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
-from .beams import beamed_indices
+from .beams import beam_levels
 from .ink import pencil_confidence
 from .interpret import build_score
 from .layout import Staff
@@ -119,11 +119,12 @@ def to_detections(
                     bars.append(cx)
 
         if use_beams:
-            beamed = beamed_indices(gray, notes, staff)
+            levels = beam_levels(gray, notes, staff)
             for index, note in enumerate(notes):
-                if index in beamed and note.filled:
-                    note.quarters = 0.5
-                    note.note_type = "eighth"
+                level = levels.get(index, 0)
+                if note.filled and level:
+                    note.quarters = {1: 0.5, 2: 0.25, 3: 0.125}[level]
+                    note.note_type = {1: "eighth", 2: "16th", 3: "32nd"}[level]
                 if items[index].attrs.get("dots") == "1":
                     note.quarters *= 1.5
                     note.dot = True
