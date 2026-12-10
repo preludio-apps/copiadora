@@ -228,3 +228,10 @@ both:           80.0%
 The two extra notes are printed notes from outside the selected passage; the
 engine does not yet detect rests. This is a provisional reference, not a
 verified ground truth.
+
+Rest detection is implemented behind `recognise-model --rests` and fills exact
+durations from the remaining measure length, marked `inferred`. It is off by
+default: on the control and clean references it introduced false rests and
+broke scores, so it is not enabled until rest detection is reliable. The Blue
+Danube reference still scores poorly with it enabled because the detector emits
+duplicate rest marks and misses one pencilled note.

@@ -12,6 +12,15 @@ from typing import List
 from .model import Measure, Note, Part, Score
 from .symbols import Detection
 
+_DURATION_TYPES = {
+    0.125: "32nd",
+    0.25: "16th",
+    0.5: "eighth",
+    1.0: "quarter",
+    2.0: "half",
+    4.0: "whole",
+}
+
 
 def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) -> List[Measure]:
     """Group notes into measures by barline position (or by beat count)."""
@@ -42,6 +51,15 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                 measure.notes.append(note)
         if measure.notes:
             filled = sum(note.quarters for note in measure.notes)
+            rests = [note for note in measure.notes if note.pitch == "REST"]
+            if rests and filled < beats:
+                each = (beats - filled) / len(rests)
+                if each in _DURATION_TYPES:
+                    for rest in rests:
+                        rest.quarters = each
+                        rest.note_type = _DURATION_TYPES[each]
+                        rest.inferred = True
+                    filled = beats
             # A single unbeamed filled note that overshoots the meter by half a
             # beat is most likely a flagged eighth. This is an inference, and
             # is marked as such rather than silently treated as recognition.

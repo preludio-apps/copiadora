@@ -63,6 +63,7 @@ def to_detections(
     fifths: int = 0,
     min_x_fraction: float = 0.15,
     use_beams: bool = True,
+    include_rests: bool = False,
 ) -> List[Detection]:
     """Convert detector records into per-staff ``Detection`` objects."""
     fills: Dict[int, float] = {id(item): note_fill(gray, item.xyxy) for item in detections}
@@ -110,6 +111,23 @@ def to_detections(
                     )
                 )
                 items.append(item)
+            elif include_rests and (item.cls.startswith("rest_") or item.cls.startswith("mRest_")):
+                # Rest duration classes are noisy; the interpretation layer
+                # assigns exact durations from the remaining measure length.
+                notes.append(
+                    Note(
+                        x=cx,
+                        y=cy,
+                        pitch="REST",
+                        quarters=0.0,
+                        note_type="quarter",
+                        filled=False,
+                        has_stem=False,
+                        confidence=float(item.conf),
+                        source_box=[float(value) for value in item.xyxy],
+                    )
+                )
+                items.append(item)
             elif item.cls.startswith("barLine"):
                 # Real barlines are tall and narrow; the detector also emits
                 # short, wide "single" marks that are beams or rests.
@@ -119,7 +137,11 @@ def to_detections(
                     bars.append(cx)
 
         if use_beams:
-            levels = beam_levels(gray, notes, staff)
+            note_indices = [i for i, note in enumerate(notes) if note.pitch != "REST"]
+            detected = beam_levels(gray, [notes[i] for i in note_indices], staff)
+            levels = {
+                note_indices[index]: level for index, level in detected.items()
+            }
             for index, note in enumerate(notes):
                 level = levels.get(index, 0)
                 if note.filled and level:
@@ -147,7 +169,10 @@ def recognise_model(
     part_names: List[str],
     clef: str = "G",
     fifths: int = 0,
+    include_rests: bool = False,
 ) -> Score:
     """Build a score from ONNX detections using the same interpretation layer."""
-    converted = to_detections(detections, staves, gray, clef, fifths)
+    converted = to_detections(
+        detections, staves, gray, clef, fifths, include_rests=include_rests
+    )
     return build_score(converted, staff_indices, part_names)

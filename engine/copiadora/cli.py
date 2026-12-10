@@ -127,7 +127,9 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if args.single:
         score = interpret.build_single_part_score(
-            model_bridge.to_detections(detections, staves, gray, args.clef, args.key),
+            model_bridge.to_detections(
+                detections, staves, gray, args.clef, args.key, include_rests=args.rests
+            ),
             indices,
             "Part 1",
             beats=args.beats,
@@ -135,7 +137,7 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     else:
         score = model_bridge.recognise_model(
             detections, staves, gray, indices, ["Part 1", "Part 2"],
-            clef=args.clef, fifths=args.key,
+            clef=args.clef, fifths=args.key, include_rests=args.rests,
         )
     from .review import apply_decisions, load_decisions
 
@@ -291,6 +293,7 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--decisions", help="JSON map of ink note id to decision")
     model_rec.add_argument("--review-report", help="JSON path for pending ink candidates")
     model_rec.add_argument("--ink-threshold", type=float, default=0.45)
+    model_rec.add_argument("--rests", action="store_true", help="include detected rests")
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 

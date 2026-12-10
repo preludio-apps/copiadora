@@ -41,6 +41,12 @@ def to_musicxml(score: Score) -> str:
                 ET.SubElement(clef, "line").text = "2"
             for note in measure.notes:
                 note_el = ET.SubElement(measure_el, "note")
+                if note.pitch == "REST":
+                    ET.SubElement(note_el, "rest")
+                    ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 4)))
+                    ET.SubElement(note_el, "voice").text = str(note.voice)
+                    ET.SubElement(note_el, "type").text = note.note_type
+                    continue
                 pitch = ET.SubElement(note_el, "pitch")
                 step = note.pitch[0]
                 remainder = note.pitch[1:]
