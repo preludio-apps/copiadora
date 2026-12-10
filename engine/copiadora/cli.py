@@ -332,6 +332,29 @@ def _cmd_prepare_control(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    import importlib.util
+    import os
+
+    from .detector import MODEL_DIR
+
+    checks = {
+        "models": (MODEL_DIR / "copista-2m-trunk.onnx").exists()
+        and (MODEL_DIR / "copista-meta.json").exists(),
+        "musescore_cli": os.environ.get("MUSESCORE_CLI", "/Applications/MuseScore 4.app/Contents/MacOS/mscore") is not None,
+        "onnxruntime": importlib.util.find_spec("onnxruntime") is not None,
+        "opencv": importlib.util.find_spec("cv2") is not None,
+        "pypdfium2": importlib.util.find_spec("pypdfium2") is not None,
+        "pillow": importlib.util.find_spec("PIL") is not None,
+        "numpy": importlib.util.find_spec("numpy") is not None,
+    }
+    mscore = os.environ.get("MUSESCORE_CLI", "/Applications/MuseScore 4.app/Contents/MacOS/mscore")
+    checks["musescore_cli"] = Path(mscore).exists()
+    for name, ok in checks.items():
+        print("%-14s %s" % (name, "OK" if ok else "MISSING"))
+    return 0 if all(checks.values()) else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copiadora")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -434,6 +457,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     control.add_argument("--scale", type=float, default=5.0)
     control.set_defaults(func=_cmd_prepare_control)
+
+    doctor = sub.add_parser("doctor", help="check local model and tool availability")
+    doctor.set_defaults(func=_cmd_doctor)
 
     bench = sub.add_parser("benchmark", help="run all configured benchmark cases")
     bench.add_argument("--cases", default=str(Path(__file__).with_name("benchmark_cases.json")))
