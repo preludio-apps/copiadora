@@ -18,14 +18,14 @@ def _score() -> Score:
 class InkApprovalTests(unittest.TestCase):
     def test_pending_pencil_note_is_withheld(self):
         score, report = apply_decisions(_score(), {})
-        self.assertEqual([note.pitch for note in score.parts[0].measures[0].notes], ["G4"])
+        self.assertEqual([note.pitch for note in score.parts[0].measures[0].notes if note.pitch != "REST"], ["G4"])
         self.assertEqual(report["counts"], {"pending": 1})
 
     def test_include_keeps_it(self):
         score_word = _score()
         identifier = note_id(score_word.parts[0].measures[0].notes[1])
         score, report = apply_decisions(score_word, {identifier: "include"})
-        self.assertEqual([note.pitch for note in score.parts[0].measures[0].notes], ["G4", "A4"])
+        self.assertEqual([note.pitch for note in score.parts[0].measures[0].notes if note.pitch != "REST"], ["G4", "A4"])
         self.assertEqual(report["counts"], {"include": 1})
 
     def test_ignore_and_annotate_withhold_it(self):
@@ -33,7 +33,7 @@ class InkApprovalTests(unittest.TestCase):
             score_word = _score()
             identifier = note_id(score_word.parts[0].measures[0].notes[1])
             score, report = apply_decisions(score_word, {identifier: decision})
-            self.assertEqual([note.pitch for note in score.parts[0].measures[0].notes], ["G4"])
+            self.assertEqual([note.pitch for note in score.parts[0].measures[0].notes if note.pitch != "REST"], ["G4"])
             self.assertEqual(report["candidates"][0]["decision"], decision)
 
     def test_invalid_decision_is_rejected(self):

@@ -60,6 +60,21 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                         rest.note_type = _DURATION_TYPES[each]
                         rest.inferred = True
                     filled = beats
+            elif filled < beats - 1e-6:
+                # No rest was detected: fill the deficit from the meter and
+                # mark every inserted rest as inferred.
+                remaining = beats - filled
+                whole = int(remaining)
+                for _ in range(whole):
+                    measure.notes.append(
+                        Note("REST", 1.0, "quarter", inferred=True)
+                    )
+                fraction = remaining - whole
+                if fraction > 1e-6 and fraction in _DURATION_TYPES:
+                    measure.notes.append(
+                        Note("REST", fraction, _DURATION_TYPES[fraction], inferred=True)
+                    )
+                filled = beats
             # A single unbeamed filled note that overshoots the meter by half a
             # beat is most likely a flagged eighth. This is an inference, and
             # is marked as such rather than silently treated as recognition.

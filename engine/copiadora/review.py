@@ -83,6 +83,17 @@ def apply_decisions(
                 if note.pencil_confidence < threshold or note_id(note) in included_ids
             ]
             filled = sum(note.quarters for note in measure.notes)
+            # Removing a pencilled note can leave a hole. Fill it from the
+            # meter and mark the rests as inferred, never as recognition.
+            if filled < score.time_beats - 1e-6:
+                remaining = score.time_beats - filled
+                whole = int(remaining)
+                for _ in range(whole):
+                    measure.notes.append(Note("REST", 1.0, "quarter", inferred=True))
+                fraction = remaining - whole
+                if fraction > 1e-6:
+                    measure.notes.append(Note("REST", fraction, "eighth", inferred=True))
+                filled = score.time_beats
             measure.complete = abs(filled - score.time_beats) < 1e-6
 
     counts: Dict[str, int] = {}
