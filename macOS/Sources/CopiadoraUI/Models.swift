@@ -36,4 +36,6 @@ public final class ReviewModel: ObservableObject {
     @Published public var decisionsPath: String?
     @Published public var workflowStatus: String = "Ready"
     @Published public var didRun: Bool = false
+    @Published public var isImporting: Bool = false
+    @Published public var pdfURL: URL?
 }

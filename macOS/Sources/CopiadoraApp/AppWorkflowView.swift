@@ -33,22 +33,36 @@ struct AppWorkflowView: View {
                     Text("Launch with: CopiadoraApp <pdf> [page] [staves]")
                         .font(.caption)
                         .foregroundColor(.secondary)
+                    Button("Choose PDF") { model.isImporting = true }
+                        .buttonStyle(.bordered)
                     Button("Recognise and review") { runEngine() }
                         .buttonStyle(.borderedProminent)
+                    Text(model.pdfURL?.lastPathComponent ?? "No PDF chosen")
+                        .font(.caption)
+                        .foregroundColor(.secondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+        .fileImporter(isPresented: $model.isImporting, allowedContentTypes: [.pdf]) { result in
+            if case .success(let url) = result { model.pdfURL = url }
+        }
         .onAppear {
-            if arguments.count >= 1 { runEngine() }
+            if arguments.count >= 1 {
+                model.pdfURL = URL(fileURLWithPath: arguments[0])
+                runEngine()
+            }
         }
     }
 
     private func runEngine(useDecisions: Bool = false) {
-        guard let pdf = arguments.first else {
-            model.workflowStatus = "Provide a PDF path"
+        guard let pdf = model.pdfURL?.path ?? arguments.first else {
+            model.isImporting = true
+            model.workflowStatus = "Choose a PDF"
             return
         }
+        let selectedURL = model.pdfURL
+        let scoped = selectedURL?.startAccessingSecurityScopedResource() ?? false
         let page = arguments.count > 1 ? arguments[1] : "0"
         let staves = arguments.count > 2 ? arguments[2] : "0"
         let executable = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
@@ -85,6 +99,7 @@ struct AppWorkflowView: View {
         do {
             try process.run()
             process.waitUntilExit()
+            if scoped { selectedURL?.stopAccessingSecurityScopedResource() }
             model.workflowStatus = process.terminationStatus == 0 ? "Review ready" : "Engine failed"
             model.didRun = process.terminationStatus == 0
             if model.didRun {
