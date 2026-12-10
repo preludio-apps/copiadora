@@ -243,7 +243,7 @@ the exact control score. Scored with rests excluded:
 
 ```
 written pitch:  100.0%
-duration:        21.4%
+duration:        28.6%
 ```
 
 All noteheads are found with correct pitches, but beam levels collapse under

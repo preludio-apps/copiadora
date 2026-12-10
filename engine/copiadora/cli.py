@@ -275,7 +275,12 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
             gray = np.asarray(
                 render_page(case["source"], page=case.get("page", 0), scale=case.get("scale", 3)).convert("L")
             )
-            staves = layout.detect_staves_robust(gray, scale=1)
+            if case.get("staff_lines"):
+                from .layout import Staff
+
+                staves = [Staff(0, [float(value) for value in case["staff_lines"]])]
+            else:
+                staves = layout.detect_staves_robust(gray, scale=1)
             spacing = float(np.median([staff.spacing for staff in staves])) if staves else None
             detections = detector.Detector().detect_page(gray, staff_space=spacing)
             if case.get("passage"):

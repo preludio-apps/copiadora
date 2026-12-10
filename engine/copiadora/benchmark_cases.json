@@ -87,6 +87,13 @@
     "reference": "../tests/scores/control_engraved.musicxml",
     "flatten": false,
     "min_note_accuracy": 0.0,
-    "notes_only": true
+    "notes_only": true,
+    "staff_lines": [
+      390,
+      405,
+      420,
+      435,
+      450
+    ]
   }
 ]
