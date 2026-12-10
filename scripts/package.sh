@@ -56,7 +56,6 @@ The app contains its own Python runtime, engine, models and notices. It needs no
 installed Python, Homebrew, Java or network connection.
 TXT
 
-"$APP/MacOS/Copiadora" --help >/dev/null 2>&1 || true
 hdiutil create -volname Copiadora -srcfolder "$STAGE" -ov -format UDZO "$OUT"
 rm -rf "$STAGE"
 echo "wrote $OUT"
