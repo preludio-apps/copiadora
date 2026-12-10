@@ -284,6 +284,28 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_prepare_control(args: argparse.Namespace) -> int:
+    import os
+    import subprocess
+
+    import pypdfium2 as pdfium
+
+    score = Path(args.score)
+    pdf = Path(args.pdf)
+    png = Path(args.png)
+    mscore = os.environ.get(
+        "MUSESCORE_CLI", "/Applications/MuseScore 4.app/Contents/MacOS/mscore"
+    )
+    if not Path(mscore).exists():
+        raise SystemExit("MuseScore CLI not found: %s" % mscore)
+    pdf.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([mscore, "-o", str(pdf), str(score)], check=True)
+    document = pdfium.PdfDocument(str(pdf))
+    document[0].render(scale=args.scale).to_pil().save(png)
+    print("wrote %s (%dx)" % (png, args.scale))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copiadora")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -363,6 +385,28 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--rests", action="store_true", help="include detected rests")
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
+
+    control = sub.add_parser(
+        "prepare-control", help="engrave the control score and render its PNG"
+    )
+    control.add_argument(
+        "--score",
+        default=str(Path(__file__).parents[2] / "tests" / "scores" / "control_engraved.musicxml"),
+    )
+    control.add_argument(
+        "--pdf",
+        default=str(
+            Path(__file__).parents[2] / "tests" / "source-pdfs" / "_render" / "control.pdf"
+        ),
+    )
+    control.add_argument(
+        "--png",
+        default=str(
+            Path(__file__).parents[2] / "tests" / "source-pdfs" / "_render" / "control_hi.png"
+        ),
+    )
+    control.add_argument("--scale", type=float, default=5.0)
+    control.set_defaults(func=_cmd_prepare_control)
 
     bench = sub.add_parser("benchmark", help="run all configured benchmark cases")
     bench.add_argument("--cases", default=str(Path(__file__).with_name("benchmark_cases.json")))
