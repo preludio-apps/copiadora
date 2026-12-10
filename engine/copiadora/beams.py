@@ -21,9 +21,18 @@ def beamed_indices(gray: np.ndarray, notes: List[Note], staff: Staff) -> Set[int
     """Indices of notes joined to a neighbour by a beam."""
     result: Set[int] = set()
     ordered = sorted(enumerate(notes), key=lambda pair: pair[1].x)
-    band_top = range(max(0, int(staff.top) - 30), max(0, int(staff.top) - 2))
-    band_bottom = range(min(gray.shape[0], int(staff.bottom) + 3), min(gray.shape[0], int(staff.bottom) + 30))
-    rows = list(band_top) + list(band_bottom)
+    reach = max(30, int(staff.spacing * 3))
+    band_top = range(max(0, int(staff.top) - reach), int(staff.top))
+    band_bottom = range(
+        int(staff.bottom) + 1,
+        min(gray.shape[0], int(staff.bottom) + reach),
+    )
+    # Staff lines are dark across the whole page and would look like beams.
+    rows = [
+        y
+        for y in list(band_top) + list(band_bottom)
+        if all(abs(y - line) >= 1 for line in staff.lines)
+    ]
     for (index_a, a), (index_b, b) in zip(ordered, ordered[1:]):
         if b.x - a.x > staff.spacing * 5.5:
             continue

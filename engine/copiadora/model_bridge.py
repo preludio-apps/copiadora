@@ -79,7 +79,9 @@ def to_detections(
             cy = (item.xyxy[1] + item.xyxy[3]) / 2.0
             if cx < gray.shape[1] * min_x_fraction:
                 continue
-            if not (staff.top - 12 <= cy <= staff.bottom + 12):
+            # Ledger-line notes can sit well outside the five staff lines.
+            ledger = staff.spacing * 2.5
+            if not (staff.top - ledger <= cy <= staff.bottom + ledger):
                 continue
             if item.cls.startswith("note_"):
                 position = item.attrs.get("staff_position")

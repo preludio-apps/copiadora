@@ -186,6 +186,17 @@ Barline filtering also improved: the detector emits short, wide `barLine_single`
 marks that are beams/rests; requiring a barline to be tall and narrow removed
 false boundaries and produced the correct five measures.
 
+The remaining dotted-note discrepancy in that excerpt is **not** treated as an
+engine bug. The reference came from HOMR and is internally inconsistent (its
+durations do not sum to the 2/4 meter), and the dots visible in the image are
+staccato marks above the noteheads. The engine is not tuned to that suspect
+value.
+
+An exact authored control score (see `tests/BENCHMARK.md`) gives **100% pitch**
+and **57.1% duration** on a clean engraved PDF. That isolates the remaining
+duration problem: beam level (sixteenths read as eighths) and beams wrongly
+attributed to adjacent quarter notes.
+
 ### Blue Danube pencilled material
 
 The Blue Danube pages contain notes added in pencil. They must not be silently

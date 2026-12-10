@@ -93,6 +93,29 @@ The first prototype need not process all three documents. Target passages:
 Recorder page 6; a representative passage from Jingle Bells page 1; the Blue
 Danube opening including cue notes. Expand after the pipeline works.
 
+## Control score (exact ground truth)
+
+`tests/scores/control_engraved.musicxml` is an authored 4-measure score with
+exact durations: quarters, eighths, sixteenths, a dotted quarter, half and whole
+notes, in G major. It was engraved to PDF with MuseScore's command-line
+`mscore -o` (the PDF itself is gitignored). Unlike the other references, this one
+contains no OMR-derived guesses.
+
+Measured with the ONNX detector + bridge at a high-resolution render:
+
+```
+slots: 14   missing: 0   extra: 0
+written pitch:  100.0%
+duration:       57.1%
+both:           57.1%
+measure length: 75.0%  (3/4 measures)
+```
+
+Pitch is exact, including ledger-line C4/D4 and F♯4. Duration errors are
+beam-related: sixteenths are read as eighths, and two quarter notes are read as
+eighths because a neighbouring beam is attributed to them. Beam-level detection
+is the next component.
+
 ## Status
 
 - Documents identified and inspected.
