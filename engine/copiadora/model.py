@@ -41,6 +41,8 @@ class Measure:
 class Part:
     name: str
     measures: List[Measure] = field(default_factory=list)
+    transpose_fifths: int = 0
+    transpose_octave: int = 0
 
 
 @dataclass

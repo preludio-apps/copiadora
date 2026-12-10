@@ -39,6 +39,13 @@ def to_musicxml(score: Score) -> str:
                 clef = ET.SubElement(attributes, "clef")
                 ET.SubElement(clef, "sign").text = "G"
                 ET.SubElement(clef, "line").text = "2"
+                if part.transpose_fifths or part.transpose_octave:
+                    transpose = ET.SubElement(attributes, "transpose")
+                    ET.SubElement(transpose, "diatonic").text = "0"
+                    ET.SubElement(transpose, "chromatic").text = str(part.transpose_fifths)
+                    ET.SubElement(
+                        transpose, "octave-change"
+                    ).text = str(part.transpose_octave)
             for note in measure.notes:
                 note_el = ET.SubElement(measure_el, "note")
                 if note.pitch == "REST":

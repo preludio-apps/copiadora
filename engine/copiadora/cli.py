@@ -95,6 +95,9 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     )
     score.title = args.title
     score.key_fifths = key
+    for part in score.parts:
+        part.transpose_fifths = args.transpose_fifths
+        part.transpose_octave = args.transpose_octave
     export.write_musicxml(score, args.out)
     if args.review_report:
         with open(args.review_report, "w", encoding="utf-8") as handle:
@@ -166,6 +169,9 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     )
     score.title = args.title
     score.key_fifths = key
+    for part in score.parts:
+        part.transpose_fifths = args.transpose_fifths
+        part.transpose_octave = args.transpose_octave
     export.write_musicxml(score, args.out)
     if args.review_report:
         with open(args.review_report, "w", encoding="utf-8") as handle:
@@ -454,6 +460,8 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--ink-threshold", type=float, default=0.45)
     model_rec.add_argument("--rests", action="store_true", help="include detected rests")
     model_rec.add_argument("--json", action="store_true", help="emit a machine-readable summary")
+    model_rec.add_argument("--transpose-fifths", type=int, default=0)
+    model_rec.add_argument("--transpose-octave", type=int, default=0)
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 
