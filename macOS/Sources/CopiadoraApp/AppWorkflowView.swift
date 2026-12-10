@@ -18,7 +18,16 @@ struct AppWorkflowView: View {
             .padding(10)
             Divider()
             if model.didRun {
-                InkReviewView(model: sharedReviewModel)
+                VStack(spacing: 0) {
+                    HStack {
+                        Button("Finalise score") { runEngine(useDecisions: true) }
+                            .buttonStyle(.bordered)
+                        Spacer()
+                    }
+                    .padding(8)
+                    Divider()
+                    InkReviewView(model: sharedReviewModel)
+                }
             } else {
                 VStack(spacing: 12) {
                     Text("Launch with: CopiadoraApp <pdf> [page] [staves]")
@@ -35,7 +44,7 @@ struct AppWorkflowView: View {
         }
     }
 
-    private func runEngine() {
+    private func runEngine(useDecisions: Bool = false) {
         guard let pdf = arguments.first else {
             model.workflowStatus = "Provide a PDF path"
             return
@@ -65,6 +74,9 @@ struct AppWorkflowView: View {
         ]
         if let passage = ProcessInfo.processInfo.environment["COPIADORA_PASSAGE"] {
             process.arguments?.append(contentsOf: ["--passage", passage])
+        }
+        if useDecisions {
+            process.arguments?.append(contentsOf: ["--decisions", decisions])
         }
         var environment = ProcessInfo.processInfo.environment
         environment["PYTHONPATH"] = engine
