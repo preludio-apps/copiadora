@@ -1,0 +1,74 @@
+{
+  "recorder_clean": {
+    "metrics": {
+      "slots": 46,
+      "pitch_accuracy": 0.9782608695652174,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 0.9782608695652174,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 16,
+      "measures_result": 16,
+      "measures_matched": 16,
+      "measure_length_accuracy": 1.0
+    },
+    "ink": {},
+    "staves": 8,
+    "detections": 201
+  },
+  "jingle_bells": {
+    "metrics": {
+      "slots": 15,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 0.6666666666666666,
+      "note_accuracy": 0.6666666666666666,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 0,
+      "measures_result": 0,
+      "measures_matched": 0,
+      "measure_length_accuracy": 0.0
+    },
+    "ink": {
+      "include": 2
+    },
+    "staves": 8,
+    "detections": 259
+  },
+  "blue_danube": {
+    "metrics": {
+      "slots": 15,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 0,
+      "measures_result": 0,
+      "measures_matched": 0,
+      "measure_length_accuracy": 0.0
+    },
+    "ink": {
+      "ignore": 4
+    },
+    "staves": 9,
+    "detections": 448
+  },
+  "control_engraved": {
+    "metrics": {
+      "slots": 14,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 4,
+      "measures_result": 4,
+      "measures_matched": 4,
+      "measure_length_accuracy": 1.0
+    },
+    "ink": {},
+    "staves": 1,
+    "detections": 30
+  }
+}

@@ -114,6 +114,9 @@ the Apache-2.0 Copista ONNX weights described in `engine/README.md`). It scored
 97.8% on the same clean reference; the classical detector remains exact. For an
 excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
 
+`copiadora benchmark --out docs/BENCHMARK_RESULTS.json` runs every configured
+case and records pitch/duration/measure metrics plus ink decisions.
+
 `copiadora detect --json` includes a `pencil` score for each detection. It is a
 flag only: handwritten candidates are never included or excluded automatically.
 `recognise-model --review-report REPORT.json` lists pending pencilled notes with

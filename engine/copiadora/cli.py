@@ -11,6 +11,7 @@ import json
 import sys
 
 import numpy as np
+from pathlib import Path
 
 from . import export, interpret, layout, symbols
 from .benchmark import score_files
@@ -217,6 +218,72 @@ def _cmd_detect(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_benchmark(args: argparse.Namespace) -> int:
+    import tempfile
+
+    from . import detector, model_bridge, review
+
+    cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))
+    results = {}
+    for case in cases:
+        name = case["name"]
+        if not Path(case["source"]).exists():
+            results[name] = {"skipped": "source missing"}
+            continue
+        try:
+            gray = np.asarray(
+                render_page(case["source"], page=case.get("page", 0), scale=case.get("scale", 3)).convert("L")
+            )
+            staves = layout.detect_staves_robust(gray, scale=1)
+            spacing = float(np.median([staff.spacing for staff in staves])) if staves else None
+            detections = detector.Detector().detect_page(gray, staff_space=spacing)
+            if case.get("passage"):
+                low, high = [float(value) for value in case["passage"].split(":")]
+                detections = [
+                    item
+                    for item in detections
+                    if low <= (item.xyxy[0] + item.xyxy[2]) / 2.0 <= high
+                ]
+            converted = model_bridge.to_detections(
+                detections, staves, gray, "G", case.get("key", 0)
+            )
+            indices = case["staves"]
+            if case.get("single"):
+                score = interpret.build_single_part_score(
+                    converted, indices, "Part 1", beats=case["beats"]
+                )
+            else:
+                score = interpret.build_score(
+                    converted, indices, ["Part 1", "Part 2"], beats=case["beats"]
+                )
+            score, ink = review.apply_decisions(
+                score,
+                review.load_decisions(case.get("decisions")),
+                case.get("ink_threshold", 0.45),
+            )
+            with tempfile.TemporaryDirectory() as folder:
+                result_path = str(Path(folder) / "result.musicxml")
+                export.write_musicxml(score, result_path)
+                metrics = score_files(
+                    case["reference"], result_path, flattened=case.get("flatten", False),
+                    notes_only=case.get("notes_only", False),
+                ).to_dict()["summary"]
+            results[name] = {
+                "metrics": metrics,
+                "ink": ink["counts"],
+                "staves": len(staves),
+                "detections": len(detections),
+            }
+        except Exception as exc:  # noqa: BLE001
+            results[name] = {"error": str(exc)}
+
+    output = json.dumps(results, indent=2)
+    print(output)
+    if args.out:
+        Path(args.out).write_text(output + "\n", encoding="utf-8")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="copiadora")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -296,6 +363,11 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--rests", action="store_true", help="include detected rests")
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
+
+    bench = sub.add_parser("benchmark", help="run all configured benchmark cases")
+    bench.add_argument("--cases", default=str(Path(__file__).with_name("benchmark_cases.json")))
+    bench.add_argument("--out", help="write results JSON")
+    bench.set_defaults(func=_cmd_benchmark)
 
     detect = sub.add_parser("detect", help="run the Copista ONNX symbol detector")
     detect.add_argument("document", help="PDF, PNG or JPEG")
