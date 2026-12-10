@@ -160,6 +160,24 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
     if args.review_report:
         with open(args.review_report, "w", encoding="utf-8") as handle:
             json.dump(ink_report, handle, indent=2)
+    if args.json:
+        summary = {
+            "staves": len(staves),
+            "detections": len(detections),
+            "selected": indices,
+            "ink": ink_report["counts"],
+            "parts": [
+                {
+                    "name": part.name,
+                    "measures": len(part.measures),
+                    "notes": sum(len(measure.notes) for measure in part.measures),
+                }
+                for part in score.parts
+            ],
+            "out": args.out,
+        }
+        print(json.dumps(summary, indent=2))
+        return 0
     print("staves: %d  detections: %d  selected: %s" % (len(staves), len(detections), indices))
     print("ink candidates: %d  decisions: %s" % (len(ink_report["candidates"]), ink_report["counts"] or "none"))
     for part in score.parts:
@@ -391,6 +409,7 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--review-report", help="JSON path for pending ink candidates")
     model_rec.add_argument("--ink-threshold", type=float, default=0.45)
     model_rec.add_argument("--rests", action="store_true", help="include detected rests")
+    model_rec.add_argument("--json", action="store_true", help="emit a machine-readable summary")
     model_rec.add_argument("--out", required=True)
     model_rec.set_defaults(func=_cmd_recognise_model)
 

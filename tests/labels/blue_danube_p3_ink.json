@@ -1,0 +1,231 @@
+{
+  "source": "Blue Danube Trumpet 2.pdf page 3",
+  "method": "extreme ink density only",
+  "threshold": 0.45,
+  "records": [
+    {
+      "box": [
+        967.3,
+        1868.8,
+        982.3,
+        1882.8
+      ],
+      "x": 967,
+      "y": 1875,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.09,
+      "page": 3
+    },
+    {
+      "box": [
+        636.1,
+        1867.5,
+        651.6,
+        1881.4
+      ],
+      "x": 636,
+      "y": 1874,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.09,
+      "page": 3
+    },
+    {
+      "box": [
+        369.6,
+        1223.8,
+        386.8,
+        1239.2
+      ],
+      "x": 370,
+      "y": 1231,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.08,
+      "page": 3
+    },
+    {
+      "box": [
+        1510.1,
+        1261.3,
+        1526.1,
+        1277.2
+      ],
+      "x": 1510,
+      "y": 1269,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.09,
+      "page": 3
+    },
+    {
+      "box": [
+        802.8,
+        1867.4,
+        818.0,
+        1881.1
+      ],
+      "x": 803,
+      "y": 1874,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.1,
+      "page": 3
+    },
+    {
+      "box": [
+        966.6,
+        1391.6,
+        981.8,
+        1406.4
+      ],
+      "x": 967,
+      "y": 1398,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.05,
+      "page": 3
+    },
+    {
+      "box": [
+        748.4,
+        1535.7,
+        763.1,
+        1548.4
+      ],
+      "x": 748,
+      "y": 1542,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.05,
+      "page": 3
+    },
+    {
+      "box": [
+        752.6,
+        1237.4,
+        769.3,
+        1252.8
+      ],
+      "x": 753,
+      "y": 1244,
+      "cls": "note_long",
+      "label": "printed",
+      "pencil": 0.08,
+      "page": 3
+    },
+    {
+      "box": [
+        1056.3,
+        929.4,
+        1068.4,
+        943.2
+      ],
+      "x": 1056,
+      "y": 936,
+      "cls": "note_long",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 3
+    },
+    {
+      "box": [
+        1013.3,
+        929.0,
+        1025.9,
+        942.4
+      ],
+      "x": 1013,
+      "y": 936,
+      "cls": "note_long",
+      "label": "pencil",
+      "pencil": 0.87,
+      "page": 3
+    },
+    {
+      "box": [
+        1098.6,
+        931.3,
+        1111.6,
+        943.9
+      ],
+      "x": 1099,
+      "y": 937,
+      "cls": "note_eighth",
+      "label": "pencil",
+      "pencil": 0.74,
+      "page": 3
+    },
+    {
+      "box": [
+        689.3,
+        924.6,
+        705.2,
+        937.6
+      ],
+      "x": 689,
+      "y": 930,
+      "cls": "note_long",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 3
+    },
+    {
+      "box": [
+        914.3,
+        928.1,
+        926.2,
+        942.6
+      ],
+      "x": 914,
+      "y": 935,
+      "cls": "note_breve",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 3
+    },
+    {
+      "box": [
+        1520.3,
+        1391.0,
+        1532.9,
+        1406.6
+      ],
+      "x": 1520,
+      "y": 1398,
+      "cls": "note_long",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 3
+    },
+    {
+      "box": [
+        534.6,
+        919.5,
+        548.4,
+        932.2
+      ],
+      "x": 535,
+      "y": 926,
+      "cls": "note_long",
+      "label": "pencil",
+      "pencil": 0.79,
+      "page": 3
+    },
+    {
+      "box": [
+        1324.3,
+        759.6,
+        1338.4,
+        774.9
+      ],
+      "x": 1324,
+      "y": 766,
+      "cls": "note_eighth",
+      "label": "pencil",
+      "pencil": 1.0,
+      "page": 3
+    }
+  ]
+}
