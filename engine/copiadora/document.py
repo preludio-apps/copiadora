@@ -1,0 +1,121 @@
+"""Whole-document recognition.
+
+Turns every page of a PDF into measures and assembles them into parts. This is
+the path used for real scores; ``recognise-model`` remains useful for measured
+single-system experiments.
+
+Limitations: one time signature per document, one key per document, and no
+repeat expansion. Pages and systems are processed in order.
+"""
+
+from __future__ import annotations
+
+from typing import List, Optional, Tuple
+
+import numpy as np
+
+from .detector import Detector
+from .importing import page_count, render_page
+from .interpret import measures_from
+from .layout import Staff, detect_staves_robust, group_systems
+from .model import Measure, Part, Score
+from .model_bridge import infer_clef, infer_key, to_detections
+from .review import apply_decisions
+from .symbols import Detection
+
+
+def _system_measures(
+    detections: List[Detection], staves: List[Staff], system: List[int], beats: float
+) -> List[Tuple[int, Measure]]:
+    """Measures from one system, tagged by part slot."""
+    result = []
+    for slot, index in enumerate(system):
+        if index >= len(detections):
+            continue
+        detection = detections[index]
+        notes = [
+            type(note)(
+                pitch=note.pitch,
+                quarters=note.quarters,
+                note_type=note.note_type,
+                dot=note.dot,
+                confidence=note.confidence,
+                pencil_confidence=note.pencil_confidence,
+                source_x=note.x,
+                source_y=note.y,
+                source_box=note.source_box,
+                cue=note.cue,
+                cue_confidence=note.cue_confidence,
+                inferred=note.inferred,
+            )
+            for note in detection.notes
+        ]
+        result.append(
+            (slot, measures_from(notes, detection.barlines, beats))
+        )
+    return result
+
+
+def recognise_document(
+    source: str,
+    beats: float = 4.0,
+    clef: str = "G",
+    fifths: int = 0,
+    scale: float = 3.0,
+    ink_threshold: float = 0.45,
+    decisions: Optional[dict] = None,
+    pages: Optional[str] = None,
+    detector: Optional[Detector] = None,
+) -> Tuple[Score, dict]:
+    """Recognise a PDF or image document and return its score and a report."""
+    detector = detector or Detector()
+    total = page_count(source)
+    if pages:
+        indices = []
+        for part in pages.split(","):
+            if "-" in part:
+                start, end = [int(value) for value in part.split("-")]
+                indices.extend(range(start - 1, end))
+            else:
+                indices.append(int(part) - 1)
+    else:
+        indices = list(range(total))
+
+    parts: List[Part] = []
+    notes_per_part = 0
+    page_report = []
+    for page in indices:
+        gray = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
+        staves = detect_staves_robust(gray, scale=1)
+        if not staves:
+            page_report.append({"page": page + 1, "staves": 0, "notes": 0})
+            continue
+        spacing = float(np.median([staff.spacing for staff in staves]))
+        detections = detector.detect_page(gray, staff_space=spacing)
+        page_fifths = infer_key(detections) if fifths == "auto" else int(fifths)
+        page_clef = infer_clef(detections) if clef == "auto" else clef
+        converted = to_detections(detections, staves, gray, page_clef, page_fifths)
+        for system in group_systems(staves):
+            for slot, measures in _system_measures(converted, staves, system, beats):
+                while len(parts) <= slot:
+                    parts.append(Part("Part %d" % (len(parts) + 1)))
+                for measure in measures:
+                    measure.number = len(parts[slot].measures) + 1
+                    parts[slot].measures.append(measure)
+                    notes_per_part += len(measure.notes)
+        page_report.append(
+            {"page": page + 1, "staves": len(staves), "notes": len(detections)}
+        )
+
+    score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths))
+    score, ink = apply_decisions(score, decisions or {}, ink_threshold)
+    report = {
+        "pages": page_report,
+        "parts": len(score.parts),
+        "notes": sum(
+            len(measure.notes) for part in score.parts for measure in part.measures
+        ),
+        "ink": ink["counts"],
+        "pencilled_candidates": len(ink["candidates"]),
+    }
+    return score, report

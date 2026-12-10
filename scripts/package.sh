@@ -12,6 +12,7 @@ mkdir -p "$APP/MacOS" "$APP/Resources/engine" "$APP/Resources/runtime/venv" \
          "$APP/Resources/runtime/base" "$APP/Resources/docs/third-party"
 
 cp "$ROOT/macOS/.build/debug/CopiadoraApp" "$APP/MacOS/Copiadora"
+cp "$ROOT/macOS/Copiadora.icns" "$APP/Resources/Copiadora.icns"
 cp "$ROOT/LICENSE" "$APP/Resources/"
 cp "$ROOT/README.md" "$APP/Resources/"
 cp -R "$ROOT/docs/third-party/." "$APP/Resources/docs/third-party/"
@@ -42,6 +43,7 @@ cat > "$APP/Info.plist" <<'PLIST'
   <key>CFBundleIdentifier</key><string>copiadora.dev</string>
   <key>CFBundleExecutable</key><string>Copiadora</string>
   <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleIconFile</key><string>Copiadora.icns</string>
 </dict></plist>
 PLIST
 
