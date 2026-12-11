@@ -38,6 +38,7 @@ class Note:
     pencil_confidence: float = 0.0
     dot: bool = False
     source_box: Optional[List[float]] = None
+    staff_position: Optional[int] = None
 
 
 @dataclass

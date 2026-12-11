@@ -95,5 +95,43 @@
       435,
       450
     ]
+  },
+  {
+    "name": "quartet_full",
+    "source": "../tests/source-pdfs/bench_quartet.pdf",
+    "page": 0,
+    "scale": 3,
+    "staves": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "single": false,
+    "beats": 4,
+    "key": -2,
+    "clef": "G",
+    "clef_map": {
+      "0": {
+        "clef": "G",
+        "octave": 1
+      },
+      "1": {
+        "clef": "G",
+        "octave": 0
+      },
+      "2": {
+        "clef": "G",
+        "octave": 0
+      },
+      "3": {
+        "clef": "F",
+        "octave": 1
+      }
+    },
+    "reference": "../tests/source-pdfs/bench_quartet.musicxml",
+    "flatten": true,
+    "notes_only": true,
+    "min_note_accuracy": 0.0
   }
 ]

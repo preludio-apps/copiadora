@@ -432,6 +432,7 @@ def _cmd_convert(args: argparse.Namespace) -> int:
         decisions=review.load_decisions(args.decisions),
         pages=args.pages,
         ink_threshold=args.ink_threshold,
+        clef_map=json.loads(args.clef_map) if args.clef_map else None,
     )
     export.write_musicxml(score, args.out)
     if args.review_report:
@@ -579,6 +580,7 @@ def build_parser() -> argparse.ArgumentParser:
     convert.add_argument("--ink-threshold", type=float, default=0.45)
     convert.add_argument("--json", action="store_true")
     convert.add_argument("--review-report")
+    convert.add_argument("--clef-map", help="JSON slot to clef/octave map")
     convert.set_defaults(func=_cmd_convert)
 
     doctor = sub.add_parser("doctor", help="check local model and tool availability")

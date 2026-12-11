@@ -87,5 +87,22 @@
     "ink": {},
     "staves": 1,
     "detections": 30
+  },
+  "quartet_full": {
+    "metrics": {
+      "slots": 801,
+      "pitch_accuracy": 0.01373283395755306,
+      "duration_accuracy": 0.024968789013732832,
+      "note_accuracy": 0.00749063670411985,
+      "missing": 770,
+      "extra": 0,
+      "measures_reference": 0,
+      "measures_result": 0,
+      "measures_matched": 0,
+      "measure_length_accuracy": 0.0
+    },
+    "ink": {},
+    "staves": 12,
+    "detections": 468
   }
 }

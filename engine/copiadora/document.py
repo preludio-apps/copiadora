@@ -19,9 +19,29 @@ from .importing import page_count, render_page
 from .interpret import measures_from
 from .layout import Staff, detect_staves_robust, group_systems
 from .model import Measure, Note, Part, Score
+from .symbols import pitch_from_position
 from .model_bridge import infer_clef, infer_key, to_detections
 from .review import apply_decisions
 from .symbols import Detection
+
+
+def _dedupe_staves(staves: List[Staff]) -> List[Staff]:
+    """Drop near-duplicate staves from Hough clustering."""
+    kept: List[Staff] = []
+    for staff in sorted(staves, key=lambda s: s.top):
+        duplicate = False
+        for other in kept:
+            matched = sum(
+                1
+                for line in staff.lines
+                if any(abs(line - other_line) < other.spacing * 0.5 for other_line in other.lines)
+            )
+            if matched >= 4:
+                duplicate = True
+                break
+        if not duplicate:
+            kept.append(staff)
+    return kept
 
 
 def _system_measures(
@@ -67,6 +87,7 @@ def recognise_document(
     decisions: Optional[dict] = None,
     pages: Optional[str] = None,
     detector: Optional[Detector] = None,
+    clef_map: Optional[dict] = None,
 ) -> Tuple[Score, dict]:
     """Recognise a PDF or image document and return its score and a report."""
     detector = detector or Detector()
@@ -88,7 +109,7 @@ def recognise_document(
     page_report = []
     for page in indices:
         gray = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
-        staves = detect_staves_robust(gray, scale=1)
+        staves = _dedupe_staves(detect_staves_robust(gray, scale=1))
         if not staves:
             page_report.append({"page": page + 1, "staves": 0, "notes": 0})
             continue
@@ -103,6 +124,28 @@ def recognise_document(
                     base = "%s@%d,%d" % (note.pitch, round(note.x), round(note.y))
                     note_pages["%s,p%d" % (base, page + 1)] = page + 1
         for system in group_systems(staves):
+            for slot, staff_index in enumerate(system):
+                scheme = (clef_map or {}).get(str(slot))
+                if not scheme:
+                    continue
+                chosen_clef = scheme.get("clef", "G")
+                octave = scheme.get("octave", 0)
+                for note in converted[staff_index].notes:
+                    if note.staff_position is None:
+                        continue
+                    pitch = pitch_from_position(
+                        note.staff_position, chosen_clef, page_fifths
+                    )
+                    if octave:
+                        step = pitch[0]
+                        tail = pitch[1:]
+                        number = int("".join(ch for ch in tail if ch.isdigit()) or "4")
+                        pitch = "%s%s%d" % (
+                            step,
+                            "".join(ch for ch in tail if not ch.isdigit()),
+                            number + octave,
+                        )
+                    note.pitch = pitch
             for slot, measures in _system_measures(converted, staves, system, beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))

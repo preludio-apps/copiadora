@@ -145,6 +145,7 @@ def to_detections(
                         confidence=float(item.conf),
                         pencil_confidence=pencil_confidence(gray, item.xyxy),
                         source_box=[float(value) for value in item.xyxy],
+                        staff_position=int(position),
                     )
                 )
                 items.append(item)
@@ -162,6 +163,7 @@ def to_detections(
                         has_stem=False,
                         confidence=float(item.conf),
                         source_box=[float(value) for value in item.xyxy],
+                        staff_position=int(position),
                     )
                 )
                 items.append(item)
