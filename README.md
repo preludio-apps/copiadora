@@ -119,8 +119,11 @@ excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
 `copiadora.cli convert PDF --out result.musicxml` recognises every page and
 staff of a whole document. `CopiadoraApp` opens a PDF chooser and uses this
 whole-document path; `CopiadoraApp <pdf> [page] [staves]` runs recognition, opens the review panel
-and offers "Finalise score" to re-run with the saved decisions and write the
-approved MusicXML. `scripts/review.sh <pdf>` recognises a staff, writes a review report and opens
+and offers "Finalise score" to re-run with the saved decisions and save the
+approved MusicXML through a standard file dialog. The review panel now has a
+page picker, per-decision colour coding, summary counts, ignore-all-pending and
+visible errors; recognition runs off the main thread so the window stays
+responsive. `scripts/review.sh <pdf>` recognises a staff, writes a review report and opens
 the SwiftUI panel. `recognise-model --json` emits a machine-readable summary.
 
 `scripts/package.sh [out.dmg]` builds an unsigned development DMG with the

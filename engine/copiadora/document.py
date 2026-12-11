@@ -109,8 +109,11 @@ def recognise_document(
 
     score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths))
     score, ink = apply_decisions(score, decisions or {}, ink_threshold)
+    for candidate in ink["candidates"]:
+        candidate["page"] = 1
     report = {
         "pages": page_report,
+        "page": 1,
         "parts": len(score.parts),
         "notes": sum(
             len(measure.notes) for part in score.parts for measure in part.measures

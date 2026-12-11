@@ -2,12 +2,20 @@ import AppKit
 import Combine
 import Foundation
 
+public struct PageInfo: Codable, Identifiable {
+    public var id: Int { page }
+    public let page: Int
+    public let staves: Int?
+    public let notes: Int?
+}
+
 public struct InkCandidate: Codable, Identifiable {
     public let id: String
     public let part: String
     public let measure: Int
     public let pitch: String
     public let quarters: Double
+    public let page: Int?
     public let source_x: Double
     public let source_y: Double
     public let box: [Double]?
@@ -24,6 +32,7 @@ public struct InkReport: Codable {
     public let page_width: Double?
     public let page_height: Double?
     public let staff_indices: [Int]?
+    public let pages: [PageInfo]?
 }
 
 public final class ReviewModel: ObservableObject {
@@ -36,6 +45,10 @@ public final class ReviewModel: ObservableObject {
     @Published public var decisionsPath: String?
     @Published public var workflowStatus: String = "Ready"
     @Published public var didRun: Bool = false
+    @Published public var isBusy: Bool = false
+    @Published public var errorMessage: String?
+    @Published public var currentPage: Int = 1
+    @Published public var outputURL: URL?
     @Published public var isImporting: Bool = false
     @Published public var pdfURL: URL?
 }

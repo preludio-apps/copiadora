@@ -13,28 +13,50 @@ public struct InkReviewView: View {
         Array(CommandLine.arguments.dropFirst())
     }
 
+    private var candidates: [InkCandidate] {
+        (model.report?.candidates ?? []).filter { $0.page ?? 1 == model.currentPage }
+    }
+
     public var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Copiadora — handwritten ink review")
-                    .font(.headline)
-                Spacer()
-                Text(model.status)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .padding(10)
-
+            toolbar
             Divider()
-
+            if let error = model.errorMessage {
+                Text(error)
+                    .font(.caption)
+                    .foregroundColor(.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+            }
             HSplitView {
-                pagePane
-                    .frame(minWidth: 420)
-                candidatePane
-                    .frame(minWidth: 360, idealWidth: 420)
+                pagePane.frame(minWidth: 420)
+                listPane.frame(minWidth: 360, idealWidth: 420)
             }
         }
         .onAppear(perform: load)
+        .onChange(of: model.currentPage) { pageChanged($0) }
+    }
+
+    private var toolbar: some View {
+        HStack {
+            Label("Handwritten ink review", systemImage: "pencil.and.outline")
+                .font(.headline)
+            Spacer()
+            if let pages = model.report?.pages, pages.count > 1 {
+                Picker("Page", selection: $model.currentPage) {
+                    ForEach(pages, id: \.page) { page in
+                        Text("Page \(page.page)").tag(page.page)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 240)
+            }
+            Text(model.status)
+                .font(.caption)
+                .foregroundColor(.secondary)
+                .lineLimit(1)
+        }
+        .padding(12)
     }
 
     private var pagePane: some View {
@@ -46,73 +68,95 @@ public struct InkReviewView: View {
             let scaleX = width / pageWidth
             let scaleY = height / pageHeight
 
-            ZStack(alignment: .topLeading) {
-                if let image = model.pageImage {
-                    Image(nsImage: image)
-                        .resizable()
-                        .frame(width: width, height: height)
-                } else {
-                    Rectangle().fill(Color(NSColor.windowBackgroundColor))
-                }
-
-                ForEach(model.report?.candidates ?? []) { candidate in
-                    if let box = candidate.box, box.count == 4 {
-                        let boxWidth = max(8, (box[2] - box[0]) * scaleX)
-                        let boxHeight = max(8, (box[3] - box[1]) * scaleY)
-                        let centerX = (box[0] + (box[2] - box[0]) / 2) * scaleX
-                        let centerY = (box[1] + (box[3] - box[1]) / 2) * scaleY
-                        let color = color(for: model.decisions[candidate.id] ?? candidate.decision)
-                        Rectangle()
-                            .fill(color.opacity(0.14))
-                            .border(color, width: 2)
-                            .frame(width: boxWidth, height: boxHeight)
-                            .position(x: centerX, y: centerY)
+            ScrollView {
+                ZStack(alignment: .topLeading) {
+                    if let image = model.pageImage {
+                        Image(nsImage: image)
+                            .resizable()
+                            .frame(width: width, height: height)
+                    } else {
+                        ProgressView("Rendering page…")
+                            .frame(width: width, height: height)
+                    }
+                    ForEach(candidates) { candidate in
+                        if let box = candidate.box, box.count == 4 {
+                            let color = color(for: model.decisions[candidate.id] ?? candidate.decision)
+                            Rectangle()
+                                .fill(color.opacity(0.16))
+                                .border(color, width: 2)
+                                .frame(
+                                    width: max(10, (box[2] - box[0]) * scaleX),
+                                    height: max(10, (box[3] - box[1]) * scaleY)
+                                )
+                                .position(
+                                    x: (box[0] + (box[2] - box[0]) / 2) * scaleX,
+                                    y: (box[1] + (box[3] - box[1]) / 2) * scaleY
+                                )
+                        }
                     }
                 }
+                .frame(width: width, height: height)
             }
-            .frame(width: width, height: height)
         }
     }
 
-    private var candidatePane: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Pencilled notes requiring approval").font(.headline)
-            Text("Unapproved notes are withheld from MusicXML.")
+    private var listPane: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pencilled notes").font(.headline)
+            Text("Unapproved notes are left out of the score. Choose what to do with each.")
                 .font(.caption)
                 .foregroundColor(.secondary)
 
+            HStack(spacing: 8) {
+                ForEach(["pending", "include", "ignore", "annotate"], id: \.self) { decision in
+                    let count = candidates.filter {
+                        (model.decisions[$0.id] ?? $0.decision) == decision
+                    }.count
+                    Text("\(decision) \(count)")
+                        .font(.caption2)
+                        .padding(.horizontal, 6)
+                        .background(color(for: decision).opacity(0.18))
+                        .cornerRadius(4)
+                }
+            }
+
             List {
-                ForEach(model.report?.candidates ?? []) { candidate in
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("\(candidate.pitch) · measure \(candidate.measure) · pencil \(String(format: "%.2f", candidate.pencil))")
+                ForEach(candidates) { candidate in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("\(candidate.pitch) · measure \(candidate.measure) · ink \(String(format: "%.2f", candidate.pencil))")
                             .font(.system(.body, design: .monospaced))
                         HStack(spacing: 6) {
                             ForEach(["include", "ignore", "annotate"], id: \.self) { option in
-                                Button(option) {
-                                    model.decisions[candidate.id] = option
-                                }
-                                .buttonStyle(.bordered)
-                                .background(
-                                    color(for: option).opacity(
-                                        (model.decisions[candidate.id] ?? candidate.decision) == option ? 0.25 : 0
-                                    )
+                                Button(option) { model.decisions[candidate.id] = option }
+                                .buttonStyle(
+                                    .borderedProminent
                                 )
-                                .cornerRadius(4)
+                                .tint(
+                                    (model.decisions[candidate.id] ?? candidate.decision) == option
+                                        ? color(for: option)
+                                        : Color.gray.opacity(0.25)
+                                )
                             }
                         }
                     }
-                    .padding(.vertical, 4)
+                    .padding(.vertical, 3)
                 }
             }
 
             HStack {
+                Button("Ignore all pending") {
+                    for candidate in candidates where model.decisions[candidate.id] == nil {
+                        model.decisions[candidate.id] = "ignore"
+                    }
+                }
+                .buttonStyle(.bordered)
                 Button("Save decisions") { saveDecisions() }
                     .buttonStyle(.borderedProminent)
                 Spacer()
             }
-            .padding(.bottom, 10)
+            .padding(.bottom, 12)
         }
-        .padding(10)
+        .padding(12)
     }
 
     private func color(for decision: String) -> Color {
@@ -128,39 +172,45 @@ public struct InkReviewView: View {
         let pdf = model.pdfPath ?? (arguments.count >= 1 ? arguments[0] : "")
         let reportPath = model.reportPath ?? (arguments.count >= 2 ? arguments[1] : "")
         guard !pdf.isEmpty && !reportPath.isEmpty else {
-            model.status = "Usage: CopiadoraReview <pdf> <review.json> [decisions-out.json]"
+            model.errorMessage = "Choose a PDF and recognise it first."
             return
         }
         do {
-            let reportURL = URL(fileURLWithPath: reportPath)
-            model.report = try JSONDecoder().decode(InkReport.self, from: Data(contentsOf: reportURL))
-            model.decisions = Dictionary(uniqueKeysWithValues: (model.report?.candidates ?? []).map { ($0.id, $0.decision) })
-            model.pageImage = try renderPage(pdf, report: model.report!)
-            model.status = "\(model.report?.candidates.count ?? 0) pencilled notes"
+            let report = try JSONDecoder().decode(InkReport.self, from: Data(contentsOf: URL(fileURLWithPath: reportPath)))
+            model.report = report
+            model.decisions = Dictionary(uniqueKeysWithValues: report.candidates.map { ($0.id, $0.decision) })
+            model.currentPage = 1
+            model.pageImage = try renderPage(pdf, page: model.currentPage, report: report)
+            model.status = "\(report.candidates.count) flagged on this page"
+            model.errorMessage = nil
         } catch {
-            model.status = "Error: \(error.localizedDescription)"
+            model.errorMessage = error.localizedDescription
         }
     }
 
-    private func renderPage(_ path: String, report: InkReport) throws -> NSImage? {
+    private func pageChanged(_ page: Int) {
+        guard let pdf = model.pdfPath ?? (arguments.count >= 1 ? arguments[0] : nil),
+              let report = model.report else { return }
+        model.pageImage = try? renderPage(pdf, page: page, report: report)
+    }
+
+    private func renderPage(_ path: String, page: Int, report: InkReport) throws -> NSImage? {
         guard let document = PDFDocument(url: URL(fileURLWithPath: path)),
-              let page = document.page(at: max(0, (report.page ?? 1) - 1)) else {
-            return nil
-        }
+              let pdfPage = document.page(at: page - 1) else { return nil }
         let width = CGFloat(report.page_width ?? 1787)
         let height = CGFloat(report.page_height ?? 2230)
         let image = NSImage(size: NSSize(width: width, height: height))
         image.lockFocus()
         NSColor.white.setFill()
         NSRect(x: 0, y: 0, width: width, height: height).fill()
-        let bounds = page.bounds(for: .mediaBox)
+        let bounds = pdfPage.bounds(for: .mediaBox)
         let scale = min(width / bounds.width, height / bounds.height)
         if let context = NSGraphicsContext.current?.cgContext {
             context.saveGState()
             context.translateBy(x: 0, y: height)
             context.scaleBy(x: 1, y: -1)
             context.scaleBy(x: scale, y: scale)
-            page.draw(with: .mediaBox, to: context)
+            pdfPage.draw(with: .mediaBox, to: context)
             context.restoreGState()
         }
         image.unlockFocus()
@@ -175,9 +225,9 @@ public struct InkReviewView: View {
         do {
             let data = try JSONSerialization.data(withJSONObject: model.decisions, options: [.prettyPrinted])
             try data.write(to: URL(fileURLWithPath: output))
-            model.status = "Saved \(model.decisions.count) decisions to \(output)"
+            model.status = "Saved \(model.decisions.count) decisions"
         } catch {
-            model.status = "Error saving: \(error.localizedDescription)"
+            model.errorMessage = error.localizedDescription
         }
     }
 }
