@@ -82,6 +82,7 @@ def recognise_document(
         indices = list(range(total))
 
     parts: List[Part] = []
+    note_pages: dict = {}
     notes_per_part = 0
     page_report = []
     for page in indices:
@@ -95,6 +96,10 @@ def recognise_document(
         page_fifths = infer_key(detections) if fifths == "auto" else int(fifths)
         page_clef = infer_clef(detections) if clef == "auto" else clef
         converted = to_detections(detections, staves, gray, page_clef, page_fifths)
+        for detection in converted:
+            for note in detection.notes:
+                if note.pencil_confidence >= ink_threshold:
+                    note_pages["%s@%d,%d" % (note.pitch, round(note.x), round(note.y))] = page + 1
         for system in group_systems(staves):
             for slot, measures in _system_measures(converted, staves, system, beats):
                 while len(parts) <= slot:
@@ -110,7 +115,7 @@ def recognise_document(
     score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths))
     score, ink = apply_decisions(score, decisions or {}, ink_threshold)
     for candidate in ink["candidates"]:
-        candidate["page"] = 1
+        candidate["page"] = note_pages.get(candidate["id"], 1)
     report = {
         "pages": page_report,
         "page": 1,
