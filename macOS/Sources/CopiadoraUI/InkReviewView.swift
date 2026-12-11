@@ -145,7 +145,7 @@ public struct InkReviewView: View {
 
             HStack {
                 Button("Ignore all pending") {
-                    for candidate in candidates where model.decisions[candidate.id] == nil {
+                    for candidate in candidates where (model.decisions[candidate.id] ?? "pending") == "pending" {
                         model.decisions[candidate.id] = "ignore"
                     }
                 }

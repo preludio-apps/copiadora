@@ -126,7 +126,7 @@ struct AppWorkflowView: View {
         return (engine, python, "/tmp/copiadora-app-review.json")
     }
 
-    private func runEngine(useDecisions: Bool = false) {
+    private func runEngine(useDecisions: Bool = false, completion: (() -> Void)? = nil) {
         guard let pdf = model.pdfURL?.path ?? arguments.first else {
             model.isImporting = true
             return
@@ -134,6 +134,9 @@ struct AppWorkflowView: View {
         let (engine, python, report) = enginePaths()
         let output = "/tmp/copiadora-app-score.musicxml"
         let decisions = "/tmp/copiadora-app-decisions.json"
+        model.pdfPath = pdf
+        model.reportPath = report
+        model.decisionsPath = decisions
         model.isBusy = true
         model.didRun = false
         model.workflowStatus = "Recognising all pages…"
@@ -166,6 +169,7 @@ struct AppWorkflowView: View {
                     if status != 0 {
                         model.errorMessage = "The engine could not read this PDF. Try a different file."
                     }
+                    if status == 0 { completion?() }
                 }
             } catch {
                 DispatchQueue.main.async {
@@ -185,8 +189,7 @@ struct AppWorkflowView: View {
             model.errorMessage = error.localizedDescription
             return
         }
-        runEngine(useDecisions: true)
-        DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + 1) {
+        runEngine(useDecisions: true) { [self] in
             let panel = NSSavePanel()
             panel.title = "Save MusicXML"
             panel.nameFieldStringValue = "score.musicxml"
