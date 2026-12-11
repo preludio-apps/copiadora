@@ -28,6 +28,12 @@ struct AppWorkflowView: View {
             content
         }
         .frame(minWidth: 980, minHeight: 680)
+        .fileImporter(isPresented: $model.isImporting, allowedContentTypes: [.pdf]) { result in
+            if case .success(let url) = result {
+                model.pdfURL = url
+                model.errorMessage = nil
+            }
+        }
         .onAppear {
             if arguments.count >= 1 {
                 model.pdfURL = URL(fileURLWithPath: arguments[0])
