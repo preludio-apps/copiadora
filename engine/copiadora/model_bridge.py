@@ -163,7 +163,7 @@ def to_detections(
                         has_stem=False,
                         confidence=float(item.conf),
                         source_box=[float(value) for value in item.xyxy],
-                        staff_position=int(position),
+                        staff_position=None,
                     )
                 )
                 items.append(item)

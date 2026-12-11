@@ -44,6 +44,28 @@ def _dedupe_staves(staves: List[Staff]) -> List[Staff]:
     return kept
 
 
+def _consensus_barlines(converted, system, staves):
+    """Keep only barlines seen on multiple staves of the same system."""
+    if len(system) < 2:
+        return
+    spacing = min(staves[i].spacing for i in system)
+    values = []
+    for index in system:
+        values.extend(converted[index].barlines)
+    values.sort()
+    clusters = []
+    for value in values:
+        if clusters and value - clusters[-1][-1] <= spacing * 2:
+            clusters[-1].append(value)
+        else:
+            clusters.append([value])
+    needed = max(2, len(system) // 2)
+    kept = [float(sum(group) / len(group)) for group in clusters if len(group) >= needed]
+    for index in system:
+        converted[index].barlines = kept
+    return kept
+
+
 def _system_measures(
     detections: List[Detection], staves: List[Staff], system: List[int], beats: float, page: int
 ) -> List[Tuple[int, Measure]]:
@@ -117,13 +139,21 @@ def recognise_document(
         detections = detector.detect_page(gray, staff_space=spacing)
         page_fifths = infer_key(detections) if fifths == "auto" else int(fifths)
         page_clef = infer_clef(detections) if clef == "auto" else clef
-        converted = to_detections(detections, staves, gray, page_clef, page_fifths)
+        converted = to_detections(
+            detections,
+            staves,
+            gray,
+            page_clef,
+            page_fifths,
+            include_rests=len(staves) > 1 or bool(clef_map),
+        )
         for detection in converted:
             for note in detection.notes:
                 if note.pencil_confidence >= ink_threshold:
                     base = "%s@%d,%d" % (note.pitch, round(note.x), round(note.y))
                     note_pages["%s,p%d" % (base, page + 1)] = page + 1
         for system in group_systems(staves):
+            _consensus_barlines(converted, system, staves)
             for slot, staff_index in enumerate(system):
                 scheme = (clef_map or {}).get(str(slot))
                 if not scheme:
