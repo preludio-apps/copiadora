@@ -24,3 +24,5 @@ _model_recognised.musicxml
 .build/
 
 *.dmg
+
+/models/
