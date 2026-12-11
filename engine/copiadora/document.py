@@ -25,7 +25,7 @@ from .symbols import Detection
 
 
 def _system_measures(
-    detections: List[Detection], staves: List[Staff], system: List[int], beats: float
+    detections: List[Detection], staves: List[Staff], system: List[int], beats: float, page: int
 ) -> List[Tuple[int, Measure]]:
     """Measures from one system, tagged by part slot."""
     result = []
@@ -46,6 +46,7 @@ def _system_measures(
                 source_box=getattr(note, "source_box", None),
                 cue=getattr(note, "cue", False),
                 cue_confidence=getattr(note, "cue_confidence", 0.0),
+                page=page,
                 inferred=getattr(note, "inferred", False),
             )
             for note in detection.notes
@@ -99,9 +100,10 @@ def recognise_document(
         for detection in converted:
             for note in detection.notes:
                 if note.pencil_confidence >= ink_threshold:
-                    note_pages["%s@%d,%d" % (note.pitch, round(note.x), round(note.y))] = page + 1
+                    base = "%s@%d,%d" % (note.pitch, round(note.x), round(note.y))
+                    note_pages["%s,p%d" % (base, page + 1)] = page + 1
         for system in group_systems(staves):
-            for slot, measures in _system_measures(converted, staves, system, beats):
+            for slot, measures in _system_measures(converted, staves, system, beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))
                 for measure in measures:
@@ -109,7 +111,13 @@ def recognise_document(
                     parts[slot].measures.append(measure)
                     notes_per_part += len(measure.notes)
         page_report.append(
-            {"page": page + 1, "staves": len(staves), "notes": len(detections)}
+            {
+                "page": page + 1,
+                "staves": len(staves),
+                "notes": len(detections),
+                "width": gray.shape[1],
+                "height": gray.shape[0],
+            }
         )
 
     score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths))

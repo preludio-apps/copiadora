@@ -27,6 +27,7 @@ class Note:
     source_box: Optional[List[float]] = None
     cue: bool = False
     cue_confidence: float = 0.0
+    page: int = 1
     inferred: bool = False
 
 

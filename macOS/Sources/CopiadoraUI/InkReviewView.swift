@@ -61,8 +61,9 @@ public struct InkReviewView: View {
 
     private var pagePane: some View {
         GeometryReader { geometry in
-            let pageWidth = model.report?.page_width ?? 1787
-            let pageHeight = model.report?.page_height ?? 2230
+            let pageInfo = model.report?.pages?.first { $0.page == model.currentPage }
+            let pageWidth = pageInfo?.width ?? model.report?.page_width ?? 1787
+            let pageHeight = pageInfo?.height ?? model.report?.page_height ?? 2230
             let width = geometry.size.width
             let height = width * pageHeight / pageWidth
             let scaleX = width / pageWidth

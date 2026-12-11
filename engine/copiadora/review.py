@@ -28,7 +28,8 @@ DECISIONS = ("include", "ignore", "annotate", "pending")
 
 def note_id(note: Note) -> str:
     """Stable identifier from source coordinates and written pitch."""
-    return "%s@%d,%d" % (note.pitch, round(note.source_x or 0), round(note.source_y or 0))
+    base = "%s@%d,%d" % (note.pitch, round(note.source_x or 0), round(note.source_y or 0))
+    return base if note.page == 1 else "%s,p%d" % (base, note.page)
 
 
 def collect_candidates(score: Score, threshold: float = DEFAULT_THRESHOLD) -> List[dict]:
@@ -49,6 +50,7 @@ def collect_candidates(score: Score, threshold: float = DEFAULT_THRESHOLD) -> Li
                             "source_y": note.source_y,
                             "box": note.source_box,
                             "pencil": round(note.pencil_confidence, 3),
+                            "page": note.page,
                             "cue": note.cue,
                             "cue_confidence": round(note.cue_confidence, 3),
                             "decision": "pending",

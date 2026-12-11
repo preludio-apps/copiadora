@@ -7,6 +7,8 @@ public struct PageInfo: Codable, Identifiable {
     public let page: Int
     public let staves: Int?
     public let notes: Int?
+    public let width: Double?
+    public let height: Double?
 }
 
 public struct InkCandidate: Codable, Identifiable {
