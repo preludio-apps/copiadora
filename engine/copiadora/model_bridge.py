@@ -77,7 +77,7 @@ def infer_key(detections: list) -> int:
             votes.append(-count)
     if not votes:
         return 0
-    return int(np.median(votes)) if len(votes) % 2 else int(votes[len(votes) // 2])
+    return int(np.median(votes))
 
 
 def infer_clef(detections: list) -> str:

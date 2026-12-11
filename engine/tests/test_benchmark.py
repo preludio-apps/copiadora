@@ -75,3 +75,13 @@ class CompareTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class MeterTests(unittest.TestCase):
+    def test_composite_meter(self):
+        from copiadora.musicxml import _beats_from_time
+
+        import xml.etree.ElementTree as ET
+
+        attrs = ET.fromstring('<attributes><time><beats>3+2</beats><beat-type>8</beat-type></time></attributes>')
+        self.assertAlmostEqual(_beats_from_time(attrs), 2.5)

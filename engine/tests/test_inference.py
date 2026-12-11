@@ -13,6 +13,7 @@ class InferenceTests(unittest.TestCase):
         self.assertEqual(infer_key([Item("keySig_1f")]), 1)
         self.assertEqual(infer_key([Item("keySig_1s")]), -1)
         self.assertEqual(infer_key([Item("keySig_0")]), 0)
+        self.assertEqual(infer_key([Item("keySig_1s"), Item("keySig_1f")]), 0)
 
     def test_clef_defaults_to_treble(self):
         self.assertEqual(infer_clef([Item("clef_G1")]), "G")

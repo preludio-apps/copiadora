@@ -34,7 +34,7 @@ def to_musicxml(score: Score) -> str:
                 key = ET.SubElement(attributes, "key")
                 ET.SubElement(key, "fifths").text = str(score.key_fifths)
                 time = ET.SubElement(attributes, "time")
-                ET.SubElement(time, "beats").text = str(score.time_beats)
+                ET.SubElement(time, "beats").text = ("%g" % score.time_beats)
                 ET.SubElement(time, "beat-type").text = str(score.time_beat_type)
                 clef = ET.SubElement(attributes, "clef")
                 ET.SubElement(clef, "sign").text = "G"

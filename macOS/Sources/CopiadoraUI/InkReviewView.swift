@@ -179,9 +179,14 @@ public struct InkReviewView: View {
         do {
             let report = try JSONDecoder().decode(InkReport.self, from: Data(contentsOf: URL(fileURLWithPath: reportPath)))
             model.report = report
-            model.decisions = Dictionary(uniqueKeysWithValues: report.candidates.map { ($0.id, $0.decision) })
+            model.decisions = report.candidates.reduce(into: [String: String]()) { $0[$1.id] = $1.decision }
             model.currentPage = 1
-            model.pageImage = try renderPage(pdf, page: model.currentPage, report: report)
+            let info = report.pages?.first { $0.page == model.currentPage }
+            model.pageImage = try renderPage(
+                pdf, page: model.currentPage,
+                width: info?.width ?? report.page_width ?? 1787,
+                height: info?.height ?? report.page_height ?? 2230
+            )
             model.status = "\(report.candidates.count) flagged on this page"
             model.errorMessage = nil
         } catch {
@@ -192,14 +197,19 @@ public struct InkReviewView: View {
     private func pageChanged(_ page: Int) {
         guard let pdf = model.pdfPath ?? (arguments.count >= 1 ? arguments[0] : nil),
               let report = model.report else { return }
-        model.pageImage = try? renderPage(pdf, page: page, report: report)
+        let info = report.pages?.first { $0.page == page }
+        model.pageImage = try? renderPage(
+            pdf, page: page,
+            width: info?.width ?? report.page_width ?? 1787,
+            height: info?.height ?? report.page_height ?? 2230
+        )
     }
 
-    private func renderPage(_ path: String, page: Int, report: InkReport) throws -> NSImage? {
+    private func renderPage(_ path: String, page: Int, width: Double, height: Double) throws -> NSImage? {
         guard let document = PDFDocument(url: URL(fileURLWithPath: path)),
               let pdfPage = document.page(at: page - 1) else { return nil }
-        let width = CGFloat(report.page_width ?? 1787)
-        let height = CGFloat(report.page_height ?? 2230)
+        let width = CGFloat(width)
+        let height = CGFloat(height)
         let image = NSImage(size: NSSize(width: width, height: height))
         image.lockFocus()
         NSColor.white.setFill()

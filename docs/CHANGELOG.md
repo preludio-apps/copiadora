@@ -1,5 +1,13 @@
 # Copiadora changelog
 
+## Unreleased
+
+- Fixed broken classical `recognise` command, benchmark path resolution,
+  cross-page decision IDs, per-page review geometry, absent file importer,
+  stale save dialog timing, and ignored cue/page fields in score builders.
+- Made key inference, fractional rests, composite meters and time-beats safer.
+- Removed hardcoded dev Python path and process-specific temp files.
+
 ## 0.2.0.dev0
 
 - ONNX Copista detector, internal score model, MusicXML export.

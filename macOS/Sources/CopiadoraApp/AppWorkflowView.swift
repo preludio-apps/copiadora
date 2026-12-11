@@ -121,9 +121,11 @@ struct AppWorkflowView: View {
             ?? (fm.fileExists(atPath: bundledEngine + "/copiadora") ? bundledEngine : devEngine)
         let bundledPython = resources + "/runtime/venv/bin/python"
         let devPython = "/Users/farias/Library/Application Support/PDFtoScore/engines/homr-venv/bin/python"
+        let fallbackPython = fm.fileExists(atPath: devPython) ? devPython : "/usr/bin/python3"
         let python = ProcessInfo.processInfo.environment["COPIADORA_PY"]
-            ?? (fm.fileExists(atPath: bundledPython) ? bundledPython : devPython)
-        return (engine, python, "/tmp/copiadora-app-review.json")
+            ?? (fm.fileExists(atPath: bundledPython) ? bundledPython : fallbackPython)
+        let prefix = "/tmp/copiadora-\(ProcessInfo.processInfo.processIdentifier)"
+        return (engine, python, prefix + "-review.json")
     }
 
     private func runEngine(useDecisions: Bool = false, completion: (() -> Void)? = nil) {
@@ -132,8 +134,9 @@ struct AppWorkflowView: View {
             return
         }
         let (engine, python, report) = enginePaths()
-        let output = "/tmp/copiadora-app-score.musicxml"
-        let decisions = "/tmp/copiadora-app-decisions.json"
+        let prefix = "/tmp/copiadora-\(ProcessInfo.processInfo.processIdentifier)"
+        let output = prefix + "-score.musicxml"
+        let decisions = prefix + "-decisions.json"
         model.pdfPath = pdf
         model.reportPath = report
         model.decisionsPath = decisions
@@ -181,7 +184,8 @@ struct AppWorkflowView: View {
     }
 
     private func finalise() {
-        let decisions = "/tmp/copiadora-app-decisions.json"
+        let prefix = "/tmp/copiadora-\(ProcessInfo.processInfo.processIdentifier)"
+        let decisions = prefix + "-decisions.json"
         do {
             let data = try JSONSerialization.data(withJSONObject: model.decisions, options: [.prettyPrinted])
             try data.write(to: URL(fileURLWithPath: decisions))
@@ -198,7 +202,7 @@ struct AppWorkflowView: View {
                 guard response == .OK, let url = panel.url else { return }
                 do {
                     try FileManager.default.copyItem(
-                        at: URL(fileURLWithPath: "/tmp/copiadora-app-score.musicxml"),
+                        at: URL(fileURLWithPath: prefix + "-score.musicxml"),
                         to: url
                     )
                     DispatchQueue.main.async { model.outputURL = url }

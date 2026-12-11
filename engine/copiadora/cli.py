@@ -81,7 +81,7 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if any(index < 0 or index >= len(staves) for index in indices):
         raise SystemExit("stave index out of range; page has %d staves" % len(staves))
-    if single:
+    if args.single:
         score = interpret.build_single_part_score(
             detections, indices, "Part 1", beats=args.beats
         )
@@ -95,7 +95,7 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
         score, load_decisions(args.decisions), args.ink_threshold
     )
     score.title = args.title
-    score.key_fifths = key
+    score.key_fifths = args.key
     for part in score.parts:
         part.transpose_fifths = args.transpose_fifths
         part.transpose_octave = args.transpose_octave
@@ -264,16 +264,23 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
 
     from . import detector, model_bridge, review
 
-    cases = json.loads(Path(args.cases).read_text(encoding="utf-8"))
+    cases_path = Path(args.cases)
+    base = cases_path.parent.parent
+
+    def resolve(path: str) -> Path:
+        candidate = Path(path)
+        return candidate if candidate.is_absolute() else base / candidate
+
+    cases = json.loads(cases_path.read_text(encoding="utf-8"))
     results = {}
     for case in cases:
         name = case["name"]
-        if not Path(case["source"]).exists():
+        if not resolve(case["source"]).exists():
             results[name] = {"skipped": "source missing"}
             continue
         try:
             gray = np.asarray(
-                render_page(case["source"], page=case.get("page", 0), scale=case.get("scale", 3)).convert("L")
+                render_page(str(resolve(case["source"])), page=case.get("page", 0), scale=case.get("scale", 3)).convert("L")
             )
             if case.get("staff_lines"):
                 from .layout import Staff
@@ -318,14 +325,14 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                 )
             score, ink = review.apply_decisions(
                 score,
-                review.load_decisions(case.get("decisions")),
+                review.load_decisions(str(resolve(case["decisions"])) if case.get("decisions") else None),
                 case.get("ink_threshold", 0.45),
             )
             with tempfile.TemporaryDirectory() as folder:
                 result_path = str(Path(folder) / "result.musicxml")
                 export.write_musicxml(score, result_path)
                 metrics = score_files(
-                    case["reference"], result_path, flattened=case.get("flatten", False),
+                    str(resolve(case["reference"])), result_path, flattened=case.get("flatten", False),
                     notes_only=case.get("notes_only", False),
                 ).to_dict()["summary"]
             results[name] = {
@@ -500,6 +507,8 @@ def build_parser() -> argparse.ArgumentParser:
     recognise.add_argument("--decisions", help="JSON map of ink note id to decision")
     recognise.add_argument("--review-report", help="JSON path for pending ink candidates")
     recognise.add_argument("--ink-threshold", type=float, default=0.45)
+    recognise.add_argument("--transpose-fifths", type=int, default=0)
+    recognise.add_argument("--transpose-octave", type=int, default=0)
     recognise.add_argument("--out", required=True, help="output MusicXML path")
     recognise.set_defaults(func=_cmd_recognise)
 

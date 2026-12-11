@@ -50,6 +50,6 @@ class Part:
 class Score:
     title: str = ""
     key_fifths: int = 0
-    time_beats: int = 4
+    time_beats: float = 4.0
     time_beat_type: int = 4
     parts: List[Part] = field(default_factory=list)

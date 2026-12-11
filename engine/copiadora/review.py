@@ -96,7 +96,10 @@ def apply_decisions(
                     measure.notes.append(Note("REST", 1.0, "quarter", inferred=True))
                 fraction = remaining - whole
                 if fraction > 1e-6:
-                    measure.notes.append(Note("REST", fraction, "eighth", inferred=True))
+                    fraction_type = {0.5: "eighth", 0.25: "16th", 0.125: "32nd"}.get(
+                        fraction, "eighth"
+                    )
+                    measure.notes.append(Note("REST", fraction, fraction_type, inferred=True))
                 filled = score.time_beats
             measure.complete = abs(filled - score.time_beats) < 1e-6
 

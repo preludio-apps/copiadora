@@ -77,10 +77,11 @@ def _beats_from_time(attributes: ET.Element) -> Optional[float]:
         return None
     beats = time.findtext("beats")
     beat_type = time.findtext("beat-type")
-    if beats is None or beat_type is None or "/" in beats:
-        # Composite meters (e.g. "3+2/8") are not needed yet.
-        if beats is None or beat_type is None:
-            return None
+    if beats is None or beat_type is None:
+        return None
+    if "/" in beats:
+        beats = beats.split("/")[0]
+    if "+" in beats:
         beats = sum(int(x) for x in beats.split("+"))
     return int(beats) * 4.0 / int(beat_type)
 

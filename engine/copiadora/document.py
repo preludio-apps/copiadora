@@ -134,8 +134,8 @@ def recognise_document(
         "ink": ink["counts"],
         "threshold": ink["threshold"],
         "candidates": ink["candidates"],
-        "page_width": 1787,
-        "page_height": 2230,
+        "page_width": page_report[-1]["width"] if page_report else 1787,
+        "page_height": page_report[-1]["height"] if page_report else 2230,
         "pencilled_candidates": len(ink["candidates"]),
     }
     return score, report

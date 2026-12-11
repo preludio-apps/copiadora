@@ -111,7 +111,7 @@ def build_score(
     if len(part_names) != 2:
         raise ValueError("exactly two part names are required")
 
-    score = Score(title=title, time_beats=int(beats))
+    score = Score(title=title, time_beats=beats)
     parts = [Part(name=name) for name in part_names]
     for start in range(0, len(staff_indices), 2):
         for slot, part in enumerate(parts):
@@ -169,4 +169,4 @@ def build_single_part_score(
         for measure in measures:
             measure.number = offset + measure.number
             part.measures.append(measure)
-    return Score(parts=[part], time_beats=int(beats))
+    return Score(parts=[part], time_beats=beats)
