@@ -35,11 +35,11 @@ def _cmd_score(args: argparse.Namespace) -> int:
 
 def _cmd_staffs(args: argparse.Namespace) -> int:
     staves = (
-        layout.detect_staves_robust(args.document, page=args.page, scale=args.scale)
-        if args.robust
-        else layout.detect_staves(
+        layout.detect_staves(
             args.document, page=args.page, scale=args.scale, coverage=args.coverage
         )
+        if args.projection
+        else layout.detect_staves_robust(args.document, page=args.page, scale=args.scale)
     )
     if args.json:
         print(
@@ -278,6 +278,34 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
         if not resolve(case["source"]).exists():
             results[name] = {"skipped": "source missing"}
             continue
+        if case.get("whole_document"):
+            from .document import recognise_document
+
+            try:
+                clef_map = case.get("clef_map")
+                score, report = recognise_document(
+                    str(resolve(case["source"])),
+                    beats=case["beats"],
+                    fifths=case.get("key", 0),
+                    clef_map=clef_map,
+                )
+                with tempfile.TemporaryDirectory() as folder:
+                    result_path = str(Path(folder) / "result.musicxml")
+                    export.write_musicxml(score, result_path)
+                    metrics = score_files(
+                        str(resolve(case["reference"])),
+                        result_path,
+                        flattened=case.get("flatten", False),
+                        notes_only=case.get("notes_only", False),
+                    ).to_dict()["summary"]
+                results[name] = {
+                    "metrics": metrics,
+                    "pages": len(report["pages"]),
+                    "parts": report["parts"],
+                }
+            except Exception as exc:  # noqa: BLE001
+                results[name] = {"error": str(exc)}
+            continue
         try:
             gray = np.asarray(
                 render_page(str(resolve(case["source"])), page=case.get("page", 0), scale=case.get("scale", 3)).convert("L")
@@ -481,7 +509,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="fraction of page width a staff line must span (default 0.5)",
     )
     staffs.add_argument(
-        "--robust", action="store_true", help="use Hough-based detection for scans"
+        "--projection",
+        action="store_true",
+        help="use the older projection detector (clean digital pages only)",
     )
     staffs.add_argument("--annotate", help="save an image with detected lines drawn in red")
     staffs.add_argument("--json", action="store_true", help="emit machine-readable geometry")

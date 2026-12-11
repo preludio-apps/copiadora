@@ -132,6 +132,7 @@
     "reference": "../tests/source-pdfs/bench_quartet.musicxml",
     "flatten": true,
     "notes_only": true,
-    "min_note_accuracy": 0.0
+    "min_note_accuracy": 0.0,
+    "whole_document": true
   }
 ]
