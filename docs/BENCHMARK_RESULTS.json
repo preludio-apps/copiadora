@@ -99,7 +99,9 @@
       "measures_reference": 0,
       "measures_result": 0,
       "measures_matched": 0,
-      "measure_length_accuracy": 0.0
+      "measure_length_accuracy": 0.0,
+      "aligned_note_accuracy": 0.4556803995006242,
+      "aligned_pitch_accuracy": 0.5692883895131086
     },
     "pages": 6,
     "parts": 4

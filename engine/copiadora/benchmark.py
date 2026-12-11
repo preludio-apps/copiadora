@@ -208,6 +208,28 @@ def compare(expected: Score, actual: Score) -> Report:
     return report
 
 
+def aligned_accuracy(expected: Score, actual: Score) -> Dict[str, float]:
+    """Order-tolerant accuracy: longest matching blocks of (pitch, duration).
+
+    A single early extra or missing note no longer shifts every later comparison.
+    """
+    from difflib import SequenceMatcher
+
+    ref = [(e.token, round(e.quarters, 3)) for part in expected.parts for e in part.events if e.token != "REST"]
+    res = [(e.token, round(e.quarters, 3)) for part in actual.parts for e in part.events if e.token != "REST"]
+    ref_pitch = [t for t, _ in ref]
+    res_pitch = [t for t, _ in res]
+    both = SequenceMatcher(None, ref, res, autojunk=False)
+    pitch = SequenceMatcher(None, ref_pitch, res_pitch, autojunk=False)
+    matched = sum(block.size for block in both.get_matching_blocks())
+    matched_pitch = sum(block.size for block in pitch.get_matching_blocks())
+    total = len(ref) or 1
+    return {
+        "aligned_note_accuracy": matched / total,
+        "aligned_pitch_accuracy": matched_pitch / total,
+    }
+
+
 def compare_flattened(expected: Score, actual: Score) -> Report:
     """Compare all notes in document order, ignoring measure numbering.
 

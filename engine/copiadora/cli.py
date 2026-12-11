@@ -298,6 +298,15 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                         flattened=case.get("flatten", False),
                         notes_only=case.get("notes_only", False),
                     ).to_dict()["summary"]
+                    from .benchmark import aligned_accuracy
+                    from .musicxml import parse as parse_xml
+
+                    metrics.update(
+                        aligned_accuracy(
+                            parse_xml(str(resolve(case["reference"]))),
+                            parse_xml(result_path),
+                        )
+                    )
                 results[name] = {
                     "metrics": metrics,
                     "pages": len(report["pages"]),
