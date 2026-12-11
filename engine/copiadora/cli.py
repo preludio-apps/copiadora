@@ -412,6 +412,37 @@ def _cmd_doctor(args: argparse.Namespace) -> int:
     return 0 if all(checks.values()) else 1
 
 
+def _cmd_convert(args: argparse.Namespace) -> int:
+    import json
+
+    from . import document, export, review
+
+    score, report = document.recognise_document(
+        args.document,
+        beats=args.beats,
+        clef=args.clef,
+        fifths=args.key,
+        decisions=review.load_decisions(args.decisions),
+        pages=args.pages,
+        ink_threshold=args.ink_threshold,
+    )
+    export.write_musicxml(score, args.out)
+    if args.review_report:
+        import json as _json
+
+        Path(args.review_report).write_text(_json.dumps(report, indent=2), encoding="utf-8")
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print("pages: %d  parts: %d  notes: %d" % (
+            len(report["pages"]), report["parts"], report["notes"]
+        ))
+        for page in report["pages"]:
+            print("  page %d: staves %d" % (page["page"], page["staves"]))
+        print("wrote %s" % args.out)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     from . import __version__
 
@@ -527,6 +558,19 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     control.set_defaults(func=_cmd_prepare_control)
+
+    convert = sub.add_parser("convert", help="recognise a whole PDF into one MusicXML")
+    convert.add_argument("document")
+    convert.add_argument("--out", required=True)
+    convert.add_argument("--beats", type=float, default=4.0)
+    convert.add_argument("--key", default="0")
+    convert.add_argument("--clef", default="G", choices=["G", "F", "C", "auto"])
+    convert.add_argument("--pages", help="e.g. 1-3 or 1,3")
+    convert.add_argument("--decisions")
+    convert.add_argument("--ink-threshold", type=float, default=0.45)
+    convert.add_argument("--json", action="store_true")
+    convert.add_argument("--review-report")
+    convert.set_defaults(func=_cmd_convert)
 
     doctor = sub.add_parser("doctor", help="check local model and tool availability")
     doctor.set_defaults(func=_cmd_doctor)

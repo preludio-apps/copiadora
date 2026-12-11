@@ -116,7 +116,9 @@ the Apache-2.0 Copista ONNX weights described in `engine/README.md`). It scored
 97.8% on the same clean reference; the classical detector remains exact. For an
 excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
 
-`CopiadoraApp` opens a PDF chooser; `CopiadoraApp <pdf> [page] [staves]` runs recognition, opens the review panel
+`copiadora.cli convert PDF --out result.musicxml` recognises every page and
+staff of a whole document. `CopiadoraApp` opens a PDF chooser and uses this
+whole-document path; `CopiadoraApp <pdf> [page] [staves]` runs recognition, opens the review panel
 and offers "Finalise score" to re-run with the saved decisions and write the
 approved MusicXML. `scripts/review.sh <pdf>` recognises a staff, writes a review report and opens
 the SwiftUI panel. `recognise-model --json` emits a machine-readable summary.

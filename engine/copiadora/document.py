@@ -18,7 +18,7 @@ from .detector import Detector
 from .importing import page_count, render_page
 from .interpret import measures_from
 from .layout import Staff, detect_staves_robust, group_systems
-from .model import Measure, Part, Score
+from .model import Measure, Note, Part, Score
 from .model_bridge import infer_clef, infer_key, to_detections
 from .review import apply_decisions
 from .symbols import Detection
@@ -34,7 +34,7 @@ def _system_measures(
             continue
         detection = detections[index]
         notes = [
-            type(note)(
+            Note(
                 pitch=note.pitch,
                 quarters=note.quarters,
                 note_type=note.note_type,
@@ -43,10 +43,10 @@ def _system_measures(
                 pencil_confidence=note.pencil_confidence,
                 source_x=note.x,
                 source_y=note.y,
-                source_box=note.source_box,
-                cue=note.cue,
-                cue_confidence=note.cue_confidence,
-                inferred=note.inferred,
+                source_box=getattr(note, "source_box", None),
+                cue=getattr(note, "cue", False),
+                cue_confidence=getattr(note, "cue_confidence", 0.0),
+                inferred=getattr(note, "inferred", False),
             )
             for note in detection.notes
         ]
@@ -116,6 +116,10 @@ def recognise_document(
             len(measure.notes) for part in score.parts for measure in part.measures
         ),
         "ink": ink["counts"],
+        "threshold": ink["threshold"],
+        "candidates": ink["candidates"],
+        "page_width": 1787,
+        "page_height": 2230,
         "pencilled_candidates": len(ink["candidates"]),
     }
     return score, report

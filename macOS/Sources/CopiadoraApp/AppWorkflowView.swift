@@ -63,17 +63,20 @@ struct AppWorkflowView: View {
         }
         let selectedURL = model.pdfURL
         let scoped = selectedURL?.startAccessingSecurityScopedResource() ?? false
-        let page = arguments.count > 1 ? arguments[1] : "0"
-        let staves = arguments.count > 2 ? arguments[2] : "0"
         let executable = Bundle.main.executableURL?.path ?? CommandLine.arguments[0]
         let exeDir = (executable as NSString).deletingLastPathComponent
         let resources = (exeDir as NSString).lastPathComponent == "MacOS"
             ? (exeDir as NSString).deletingLastPathComponent + "/Resources"
             : ((exeDir as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
+        let fm = FileManager.default
+        let bundledEngine = resources + "/engine"
+        let devEngine = resources + "/../engine"
         let engine = ProcessInfo.processInfo.environment["COPIADORA_ENGINE_DIR"]
-            ?? resources + "/engine"
+            ?? (fm.fileExists(atPath: bundledEngine + "/copiadora") ? bundledEngine : devEngine)
+        let bundledPython = resources + "/runtime/venv/bin/python"
+        let devPython = "/Users/farias/Library/Application Support/PDFtoScore/engines/homr-venv/bin/python"
         let python = ProcessInfo.processInfo.environment["COPIADORA_PY"]
-            ?? resources + "/runtime/venv/bin/python"
+            ?? (fm.fileExists(atPath: bundledPython) ? bundledPython : devPython)
         let report = "/tmp/copiadora-app-review.json"
         let output = "/tmp/copiadora-app-score.musicxml"
         let decisions = "/tmp/copiadora-app-decisions.json"
@@ -81,16 +84,12 @@ struct AppWorkflowView: View {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: python)
         process.arguments = [
-            "-m", "copiadora.cli", "recognise-model", pdf,
-            "--page", page, "--staves", staves, "--single",
+            "-m", "copiadora.cli", "convert", pdf,
             "--beats", ProcessInfo.processInfo.environment["COPIADORA_BEATS"] ?? "4",
             "--key", ProcessInfo.processInfo.environment["COPIADORA_KEY"] ?? "0",
             "--out", output,
             "--review-report", report,
         ]
-        if let passage = ProcessInfo.processInfo.environment["COPIADORA_PASSAGE"] {
-            process.arguments?.append(contentsOf: ["--passage", passage])
-        }
         if useDecisions {
             process.arguments?.append(contentsOf: ["--decisions", decisions])
         }
