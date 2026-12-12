@@ -16,7 +16,7 @@ import numpy as np
 CLASSES = {0: 1.0, 1: 0.5, 2: 0.25, 3: 2.0, 4: 4.0}
 CLASS_OF = {value: key for key, value in CLASSES.items()}
 WIDTH, HEIGHT = 24, 40
-MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "duration_mlp.npz"
+MODEL_PATH = Path(__file__).resolve().parent / "data" / "duration_mlp.npz"
 
 _model: Optional[dict] = None
 
