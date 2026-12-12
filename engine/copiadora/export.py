@@ -30,7 +30,7 @@ def to_musicxml(score: Score) -> str:
             # be numbered 1 when an excerpt starts partway through a score.
             if measure_index == 0:
                 attributes = ET.SubElement(measure_el, "attributes")
-                ET.SubElement(attributes, "divisions").text = "4"
+                ET.SubElement(attributes, "divisions").text = "12"
                 key = ET.SubElement(attributes, "key")
                 ET.SubElement(key, "fifths").text = str(score.key_fifths)
                 time = ET.SubElement(attributes, "time")
@@ -50,7 +50,7 @@ def to_musicxml(score: Score) -> str:
                 note_el = ET.SubElement(measure_el, "note")
                 if note.pitch == "REST":
                     ET.SubElement(note_el, "rest")
-                    ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 4)))
+                    ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
                     ET.SubElement(note_el, "voice").text = str(note.voice)
                     ET.SubElement(note_el, "type").text = note.note_type
                     continue
@@ -64,11 +64,15 @@ def to_musicxml(score: Score) -> str:
                     ET.SubElement(pitch, "alter").text = "-1"
                 digits = "".join(ch for ch in remainder if ch.isdigit())
                 ET.SubElement(pitch, "octave").text = digits or "4"
-                ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 4)))
+                ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
                 ET.SubElement(note_el, "voice").text = str(note.voice)
                 ET.SubElement(note_el, "type").text = note.note_type
                 if note.dot:
                     ET.SubElement(note_el, "dot")
+                if note.tuplet:
+                    modification = ET.SubElement(note_el, "time-modification")
+                    ET.SubElement(modification, "actual-notes").text = "3"
+                    ET.SubElement(modification, "normal-notes").text = "2"
 
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(
         root, encoding="unicode", short_empty_elements=True

@@ -8,7 +8,9 @@ into systems; each staff position within a system is one part.
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from typing import List, Optional, Tuple
+
+import numpy as np
 
 from .model import Measure, Note, Part, Score
 from .symbols import pitch_from_position
@@ -74,6 +76,33 @@ def _glyphs_and_curves(path: str, page: int):
 
     walk(layout)
     return glyphs, curves
+
+
+def _tuplet_brackets(path: str, page: int, space: float) -> List[Tuple[float, float, float]]:
+    """(x0, x1, y) of triplet brackets: a bracket rectangle with a '3' label centred under it."""
+    from pdfminer.high_level import extract_pages
+    from pdfminer.layout import LTChar, LTRect
+
+    layout = next(iter(extract_pages(path, page_numbers=[page])))
+    labels, rects = [], []
+
+    def walk(obj):
+        if isinstance(obj, LTChar):
+            if obj.get_text() == "3" and "Leland" not in obj.fontname:
+                labels.append((obj.matrix[4], obj.matrix[5]))
+        elif isinstance(obj, LTRect) and obj.y1 - obj.y0 < 3.0 and 1.5 * space <= obj.x1 - obj.x0 <= 6 * space:
+            rects.append((obj.x0, obj.x1, obj.y0))
+        if hasattr(obj, "__iter__") and not isinstance(obj, (str, bytes)):
+            for child in obj:
+                walk(child)
+
+    walk(layout)
+    brackets = []
+    for lx, ly in labels:
+        above = [r for r in rects if 0 < r[2] - ly <= 3 * space and abs((r[0] + r[1]) / 2 - lx) <= 1.5 * space]
+        if above:
+            brackets.append(min(above, key=lambda r: r[2]))
+    return brackets
 
 
 def _staves(curves) -> List[Staff]:
@@ -240,6 +269,17 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
         if NOTEHEADS[head["code"]] == "black" and not head["flags"]:
             head["beams"] = _beam_levels(head, head["staff"], curves)
 
+    space = float(np.median([staff.space for staff in staves]))
+    for x0, x1, by in _tuplet_brackets(path, page, space):
+        under = [head for head in heads if x0 <= head["x"] <= x1 and NOTEHEADS[head["code"]] == "black"]
+        if not under:
+            continue
+        nearest = min(under, key=lambda head: abs(head["y"] - by))
+        group = [head for head in under if head["staff"] is nearest["staff"]]
+        if len(group) == 3 and abs(nearest["y"] - by) < 12 * space:
+            for head in group:
+                head["tuplet"] = True
+
     rest_dots: dict = {}
     for x, y, staff in dots:
         head = _nearest_head(heads, staff, x, y, -staff.space, staff.space, 3.0 * staff.space)
@@ -309,6 +349,9 @@ def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
         quarters = 1.0 / (2 ** head["beams"])
     if head["dots"]:
         quarters *= 2 - 0.5 ** head["dots"]
+    nominal = quarters
+    if head.get("tuplet"):
+        quarters *= 2.0 / 3.0
     position = round((head["y"] - staff.bottom) / (staff.space / 2.0)) - 4
     clef, octaves = staff.clef
     keyed = pitch_from_position(position, clef, fifths)
@@ -324,8 +367,9 @@ def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
     return Note(
         pitch=pitch,
         quarters=quarters,
-        note_type=TYPE_NAMES.get(quarters if kind == "black" and (head["flags"] or head["beams"]) else base, "quarter"),
+        note_type=TYPE_NAMES.get(nominal if kind == "black" and (head["flags"] or head["beams"]) else base, "quarter"),
         dot=bool(head["dots"]),
+        tuplet=bool(head.get("tuplet")),
         source_box=[head["x"], head["y"], head["x"], head["y"]],
     )
 

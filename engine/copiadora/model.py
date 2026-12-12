@@ -20,6 +20,7 @@ class Note:
     note_type: str
     dot: bool = False
     voice: int = 1
+    tuplet: bool = False
     confidence: float = 1.0
     pencil_confidence: float = 0.0
     source_x: Optional[float] = None

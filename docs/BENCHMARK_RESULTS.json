@@ -254,15 +254,15 @@
     "metrics": {
       "slots": 1326,
       "pitch_accuracy": 0.0641025641025641,
-      "duration_accuracy": 0.41402714932126694,
+      "duration_accuracy": 0.4117647058823529,
       "note_accuracy": 0.05203619909502263,
       "missing": 421,
       "extra": 210,
       "measures_reference": 476,
       "measures_result": 556,
       "measures_matched": 476,
-      "measure_length_accuracy": 0.8319327731092437,
-      "aligned_note_accuracy": 0.9638455217748562,
+      "measure_length_accuracy": 0.8382352941176471,
+      "aligned_note_accuracy": 0.971240755957272,
       "aligned_pitch_accuracy": 0.9967132292522597
     },
     "pages": 1,
