@@ -149,6 +149,7 @@ def _system_boundaries(system: List[Staff], curves) -> List[float]:
         c.x0
         for c in curves
         if abs(c.x1 - c.x0) < 0.5
+        and c.linewidth >= 0.7
         and c.y1 - c.y0 > system[0].space * 3
         and any(c.y0 <= staff.bottom + 0.5 and c.y1 >= staff.top - 0.5 for staff in system)
     ]
@@ -239,10 +240,22 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
         if NOTEHEADS[head["code"]] == "black" and not head["flags"]:
             head["beams"] = _beam_levels(head, head["staff"], curves)
 
+    rest_dots: dict = {}
     for x, y, staff in dots:
         head = _nearest_head(heads, staff, x, y, -staff.space, staff.space, 3.0 * staff.space)
         if head is not None:
             head["dots"] += 1
+            continue
+        best = None
+        for index, (code, rx, ry, rstaff) in enumerate(rests):
+            if rstaff is not staff:
+                continue
+            dx, dy = x - rx, y - ry
+            if 0 < dx <= 3.0 * staff.space and abs(dy) < staff.space:
+                if best is None or dx < best[0]:
+                    best = (dx, index)
+        if best is not None:
+            rest_dots[best[1]] = rest_dots.get(best[1], 0) + 1
 
     for x, y, staff, code in accidentals:
         best = None
@@ -265,9 +278,11 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
             for head in heads:
                 if head["staff"] is staff:
                     members.append((head["x"], head))
-            for code, x, y, rest_staff in rests:
+            for rest_index, (code, x, y, rest_staff) in enumerate(rests):
                 if rest_staff is staff:
-                    members.append((x, Note(pitch="REST", quarters=RESTS[code], note_type=TYPE_NAMES[RESTS[code]])))
+                    dotted = rest_dots.get(rest_index, 0)
+                    quarters = RESTS[code] * (2 - 0.5 ** dotted) if dotted else RESTS[code]
+                    members.append((x, Note(pitch="REST", quarters=quarters, note_type=TYPE_NAMES.get(RESTS[code], "quarter"), dot=bool(dotted))))
             for left, right in zip(bounds, bounds[1:]):
                 if right - left < 4:
                     continue
