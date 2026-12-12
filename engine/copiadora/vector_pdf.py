@@ -154,10 +154,32 @@ def _system_boundaries(system: List[Staff], curves) -> List[float]:
     return bounds
 
 
-def score_from_pdf(path: str, beats: float = 4.0, fifths: int = 0) -> Score:
+SHARP, FLAT = 0xE262, 0xE260
+
+
+def detect_fifths(path: str, page: int = 0) -> int:
+    """Key from the accidentals in the first system's key signature (0 when none)."""
+    glyphs, curves = _glyphs_and_curves(path, page)
+    systems = _systems(_staves(curves))
+    if not systems:
+        return 0
+    first = systems[0][0]
+    sharps = flats = 0
+    for code, x, y in glyphs:
+        if first.bottom - first.space <= y <= first.top + first.space and x < first.x0 + 120:
+            if code == SHARP:
+                sharps += 1
+            elif code == FLAT:
+                flats += 1
+    return sharps - flats if sharps or flats else 0
+
+
+def score_from_pdf(path: str, beats: float = 4.0, fifths: Optional[int] = None) -> Score:
     """Read every digital page into one score; each staff position within a system is a part."""
     from .importing import page_count
 
+    if fifths is None:
+        fifths = detect_fifths(path)
     parts: List[Part] = []
     for page in range(page_count(path)):
         page_parts = _page_parts(path, page, fifths)

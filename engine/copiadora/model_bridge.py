@@ -16,6 +16,7 @@ from typing import Dict, List, Tuple
 import numpy as np
 
 from .beams import beam_levels
+from .duration_model import TYPE_OF, duration_for
 from .ink import pencil_confidence
 from .interpret import build_score
 from .layout import Staff
@@ -98,9 +99,10 @@ def to_detections(
     gray: np.ndarray,
     clef: str = "G",
     fifths: int = 0,
-    min_x_fraction: float = 0.15,
+    min_x_fraction: float = 0.12,
     use_beams: bool = True,
     include_rests: bool = False,
+    learned_durations: bool = False,
 ) -> List[Detection]:
     """Convert detector records into per-staff ``Detection`` objects."""
     fills: Dict[int, float] = {id(item): note_fill(gray, item.xyxy) for item in detections}
@@ -186,6 +188,11 @@ def to_detections(
                 if note.filled and level:
                     note.quarters = {1: 0.5, 2: 0.25, 3: 0.125}[level]
                     note.note_type = {1: "eighth", 2: "16th", 3: "32nd"}[level]
+                elif note.pitch != "REST" and items[index].attrs.get("dots") != "1":
+                    learned = duration_for(gray, note.x, note.y, staff.spacing) if learned_durations else None
+                    if learned_durations and learned is not None:
+                        note.quarters = learned
+                        note.note_type = TYPE_OF[learned]
                 if items[index].attrs.get("dots") == "1":
                     note.quarters *= 1.5
                     note.dot = True

@@ -123,5 +123,41 @@
     },
     "pages": 1,
     "parts": 1
+  },
+  "test_omr_scan": {
+    "metrics": {
+      "slots": 36,
+      "pitch_accuracy": 0.9722222222222222,
+      "duration_accuracy": 0.9722222222222222,
+      "note_accuracy": 0.9722222222222222,
+      "missing": 1,
+      "extra": 0,
+      "measures_reference": 32,
+      "measures_result": 30,
+      "measures_matched": 30,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 0.9722222222222222,
+      "aligned_pitch_accuracy": 0.9722222222222222
+    },
+    "pages": 1,
+    "parts": 1
+  },
+  "quartet_scan": {
+    "metrics": {
+      "slots": 801,
+      "pitch_accuracy": 0.6204744069912609,
+      "duration_accuracy": 0.6853932584269663,
+      "note_accuracy": 0.5480649188514357,
+      "missing": 133,
+      "extra": 34,
+      "measures_reference": 348,
+      "measures_result": 328,
+      "measures_matched": 328,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 0.6878901373283396,
+      "aligned_pitch_accuracy": 0.7415730337078652
+    },
+    "pages": 6,
+    "parts": 4
   }
 }

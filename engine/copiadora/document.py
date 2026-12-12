@@ -20,6 +20,13 @@ from .interpret import measures_from
 from .layout import Staff, detect_staves_scan, group_systems
 from .model import Measure, Note, Part, Score
 from .symbols import pitch_from_position
+from .vector_pdf import is_digital
+
+
+def _vector_staves(source, page):
+    from .vector_pdf import _glyphs_and_curves, _staves
+
+    return _staves(_glyphs_and_curves(source, page)[1])
 from .model_bridge import infer_clef, infer_key, to_detections
 from .review import apply_decisions
 from .symbols import Detection
@@ -99,6 +106,27 @@ def _system_measures(
     return result
 
 
+def _auto_clefs(detections, system_staves, width: int) -> dict:
+    """Per-slot clef and octave from the detector's clef classes at each staff's left edge."""
+    found = {}
+    for slot, staff in enumerate(system_staves):
+        spacing = staff.spacing
+        for item in detections:
+            if not item.cls.startswith("clef_"):
+                continue
+            cx = (item.xyxy[0] + item.xyxy[2]) / 2.0
+            cy = (item.xyxy[1] + item.xyxy[3]) / 2.0
+            if cx > width * 0.3 or not (staff.top - 2 * spacing <= cy <= staff.bottom + 2 * spacing):
+                continue
+            parts = item.cls.split("_")
+            if parts[1][0] not in "GFC":
+                continue
+            octave = 1 if parts[-1].endswith("8a") else -1 if parts[-1].endswith("8b") else 0
+            found[slot] = {"clef": parts[1][0], "octave": octave}
+            break
+    return found
+
+
 def recognise_document(
     source: str,
     beats: float = 4.0,
@@ -125,6 +153,36 @@ def recognise_document(
     else:
         indices = list(range(total))
 
+    if str(source).lower().endswith(".pdf") and not pages and is_digital(source):
+        from .vector_pdf import score_from_pdf
+
+        score = score_from_pdf(source, beats=beats, fifths=None if fifths == "auto" else int(fifths))
+        notes = sum(len(m.notes) for part in score.parts for m in part.measures)
+        report = {
+            "pages": [
+                {
+                    "page": index + 1,
+                    "source": "vector",
+                    "staves": len(_vector_staves(source, index)),
+                    "notes": 0,
+                    "width": 612,
+                    "height": 792,
+                }
+                for index in range(total)
+            ],
+            "page": 1,
+            "parts": len(score.parts),
+            "notes": notes,
+            "ink": {},
+            "threshold": 0.0,
+            "candidates": [],
+            "page_width": 612,
+            "page_height": 792,
+            "pencilled_candidates": 0,
+            "reader": "vector",
+        }
+        return score, report
+
     parts: List[Part] = []
     note_pages: dict = {}
     notes_per_part = 0
@@ -146,6 +204,7 @@ def recognise_document(
             page_clef,
             page_fifths,
             include_rests=len(staves) > 1 or bool(clef_map),
+            learned_durations=True,
         )
         for detection in converted:
             for note in detection.notes:
@@ -154,8 +213,9 @@ def recognise_document(
                     note_pages["%s,p%d" % (base, page + 1)] = page + 1
         for system in group_systems(staves):
             _consensus_barlines(converted, system, staves)
+            auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
-                scheme = (clef_map or {}).get(str(slot))
+                scheme = (clef_map or {}).get(str(slot)) if clef_map else auto.get(slot)
                 if not scheme:
                     continue
                 chosen_clef = scheme.get("clef", "G")

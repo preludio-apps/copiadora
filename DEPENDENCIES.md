@@ -68,6 +68,7 @@ Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** �
 | NumPy | BSD-3-Clause | **Approved for development** — notices required if bundled |
 | Pillow | HPND | **Approved for development** — notices required if bundled |
 | pypdfium2 | Apache-2.0 / BSD components | **Approved for development** — notices required if bundled |
+| pdfminer.six | MIT | **Approved** — reads vector glyphs and lines from digital PDFs; pulls in `cryptography` (Apache-2.0 / BSD) and `charset-normalizer` (MIT), which add size to the bundle |
 | OpenCV | Apache-2.0 (4.5+) | **Approved for development** — notices required if bundled |
 | RapidOCR | Apache-2.0 | Under evaluation |
 | Tesseract | Apache-2.0 | Under evaluation |

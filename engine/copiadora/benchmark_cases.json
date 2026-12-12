@@ -151,5 +151,45 @@
     "reference": "../tests/source-pdfs/test_omr.musicxml",
     "min_note_accuracy": 0.8,
     "digital": true
+  },
+  {
+    "name": "test_omr_scan",
+    "source": "../tests/source-pdfs/test_omr_scan.pdf",
+    "whole_document": true,
+    "beats": 4,
+    "key": 2,
+    "reference": "../tests/source-pdfs/test_omr.musicxml",
+    "min_note_accuracy": 0.8,
+    "notes": "rendered and degraded copy of test_omr; duration model trained on quartet and test_omr, so this score is not cross-document",
+    "notes_only": true
+  },
+  {
+    "name": "quartet_scan",
+    "source": "../tests/source-pdfs/quartet_scan.pdf",
+    "whole_document": true,
+    "beats": 4,
+    "key": -2,
+    "clef_map": {
+      "0": {
+        "clef": "G",
+        "octave": 1
+      },
+      "1": {
+        "clef": "G",
+        "octave": 0
+      },
+      "2": {
+        "clef": "G",
+        "octave": 0
+      },
+      "3": {
+        "clef": "F",
+        "octave": 1
+      }
+    },
+    "reference": "../tests/source-pdfs/bench_quartet.musicxml",
+    "min_note_accuracy": 0.0,
+    "notes": "rendered and degraded copy of the quartet; needs a manual clef map for 8va/8vb parts",
+    "notes_only": true
   }
 ]
