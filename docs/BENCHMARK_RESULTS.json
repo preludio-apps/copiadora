@@ -159,5 +159,41 @@
     },
     "pages": 6,
     "parts": 4
+  },
+  "gen_digital": {
+    "metrics": {
+      "slots": 32,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 8,
+      "measures_result": 8,
+      "measures_matched": 8,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 1.0,
+      "aligned_pitch_accuracy": 1.0
+    },
+    "pages": 1,
+    "parts": 1
+  },
+  "gen_scan": {
+    "metrics": {
+      "slots": 28,
+      "pitch_accuracy": 0.7857142857142857,
+      "duration_accuracy": 0.6785714285714286,
+      "note_accuracy": 0.6428571428571429,
+      "missing": 3,
+      "extra": 0,
+      "measures_reference": 8,
+      "measures_result": 8,
+      "measures_matched": 8,
+      "measure_length_accuracy": 0.875,
+      "aligned_note_accuracy": 0.75,
+      "aligned_pitch_accuracy": 0.8928571428571429
+    },
+    "pages": 1,
+    "parts": 1
   }
 }

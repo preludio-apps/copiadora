@@ -295,7 +295,7 @@ def _beam_levels(head: dict, staff: Staff, curves) -> int:
     tip = stem.y1 if up else stem.y0
     bars = set()
     for c in curves:
-        if not c.fill or c.y1 - c.y0 > 6.0 or c.x1 - c.x0 < 3.0:
+        if not c.fill or c.y1 - c.y0 > 2.0 * space or c.x1 - c.x0 < 3.0:
             continue
         if not (c.x0 - 0.5 <= stem.x0 <= c.x1 + 0.5):
             continue

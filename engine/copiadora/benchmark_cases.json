@@ -191,5 +191,27 @@
     "min_note_accuracy": 0.0,
     "notes": "rendered and degraded copy of the quartet; needs a manual clef map for 8va/8vb parts",
     "notes_only": true
+  },
+  {
+    "name": "gen_digital",
+    "source": "../tests/source-pdfs/gen_digital.pdf",
+    "whole_document": true,
+    "digital": true,
+    "beats": 4,
+    "key": 0,
+    "reference": "../tests/source-pdfs/gen_truth.musicxml",
+    "min_note_accuracy": 0.95,
+    "notes": "MuseScore export of a generated 8-bar score; truth is the MusicXML it was made from"
+  },
+  {
+    "name": "gen_scan",
+    "source": "../tests/source-pdfs/gen_scan.pdf",
+    "whole_document": true,
+    "beats": 4,
+    "key": 0,
+    "reference": "../tests/source-pdfs/gen_truth.musicxml",
+    "min_note_accuracy": 0.0,
+    "notes_only": true,
+    "notes": "degraded raster copy of gen_digital; learned durations on, 75% aligned"
   }
 ]
