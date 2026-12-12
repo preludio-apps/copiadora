@@ -32,6 +32,7 @@ CLEFS = {
     0xE065: ("F", 1),
 }
 DOT = 0xE1E7
+ACCIDENTALS = {0xE260: "b", 0xE261: "", 0xE262: "#"}
 TYPE_NAMES = {4.0: "whole", 2.0: "half", 1.0: "quarter", 0.5: "eighth", 0.25: "16th", 0.125: "32nd"}
 SYSTEM_GAP = 8.0
 
@@ -101,7 +102,9 @@ def _staves(curves) -> List[Staff]:
     return sorted(staves, key=lambda staff: -staff.top)
 
 
-def _systems(staves: List[Staff]) -> List[List[Staff]]:
+def _systems(staves: List[Staff], size: Optional[int] = None) -> List[List[Staff]]:
+    if size and len(staves) % size == 0:
+        return [staves[i : i + size] for i in range(0, len(staves), size)]
     systems: List[List[Staff]] = []
     for staff in staves:
         if systems and systems[-1][-1].bottom - staff.top < SYSTEM_GAP * staves[0].space:
@@ -180,9 +183,18 @@ def score_from_pdf(path: str, beats: float = 4.0, fifths: Optional[int] = None) 
 
     if fifths is None:
         fifths = detect_fifths(path)
+    from collections import Counter
+
+    pages = range(page_count(path))
+    sizes = Counter(
+        len(system)
+        for page in pages
+        for system in _systems(_staves(_glyphs_and_curves(path, page)[1]))
+    )
+    size = sizes.most_common(1)[0][0] if sizes else None
     parts: List[Part] = []
-    for page in range(page_count(path)):
-        page_parts = _page_parts(path, page, fifths)
+    for page in pages:
+        page_parts = _page_parts(path, page, fifths, size)
         for index, part in enumerate(page_parts):
             if index == len(parts):
                 parts.append(Part(part.name))
@@ -193,14 +205,14 @@ def score_from_pdf(path: str, beats: float = 4.0, fifths: Optional[int] = None) 
     return Score(parts=parts, key_fifths=fifths, time_beats=beats)
 
 
-def _page_parts(path: str, page: int, fifths: int) -> List[Part]:
+def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -> List[Part]:
     glyphs, curves = _glyphs_and_curves(path, page)
     staves = _staves(curves)
-    systems = _systems(staves)
+    systems = _systems(staves, size)
     if not systems:
         return []
 
-    heads, flags, dots, rests = [], [], [], []
+    heads, flags, dots, rests, accidentals = [], [], [], [], []
     for code, x, y in glyphs:
         staff = _nearest_staff(staves, y)
         if staff is None:
@@ -213,6 +225,8 @@ def _page_parts(path: str, page: int, fifths: int) -> List[Part]:
             dots.append((x, y, staff))
         elif code in RESTS:
             rests.append((code, x, y, staff))
+        elif code in ACCIDENTALS:
+            accidentals.append((x, y, staff, code))
         elif code in CLEFS:
             staff.clef = CLEFS[code]
 
@@ -230,6 +244,18 @@ def _page_parts(path: str, page: int, fifths: int) -> List[Part]:
         if head is not None:
             head["dots"] += 1
 
+    for x, y, staff, code in accidentals:
+        best = None
+        for head in heads:
+            if head["staff"] is not staff:
+                continue
+            dx, dy = head["x"] - x, head["y"] - y
+            if 0 < dx <= 3.0 * staff.space and abs(dy) < 0.6 * staff.space:
+                if best is None or dx < best[0]:
+                    best = (dx, head)
+        if best is not None:
+            best[1]["acc"] = code
+
     max_parts = max(len(system) for system in systems)
     parts = [Part("Part %d" % (index + 1)) for index in range(max_parts)]
     for system in systems:
@@ -238,7 +264,7 @@ def _page_parts(path: str, page: int, fifths: int) -> List[Part]:
             members = []
             for head in heads:
                 if head["staff"] is staff:
-                    members.append((head["x"], _head_note(head, staff, fifths)))
+                    members.append((head["x"], head))
             for code, x, y, rest_staff in rests:
                 if rest_staff is staff:
                     members.append((x, Note(pitch="REST", quarters=RESTS[code], note_type=TYPE_NAMES[RESTS[code]])))
@@ -248,14 +274,17 @@ def _page_parts(path: str, page: int, fifths: int) -> List[Part]:
                 inside = sorted(
                     [item for item in members if left <= item[0] < right - 0.5], key=lambda item: item[0]
                 )
-                parts[index].measures.append(
-                    Measure(number=len(parts[index].measures) + 1, notes=[note for _, note in inside])
-                )
+                carry: dict = {}
+                notes = [
+                    _head_note(item, staff, fifths, carry) if isinstance(item, dict) else item
+                    for _, item in inside
+                ]
+                parts[index].measures.append(Measure(number=len(parts[index].measures) + 1, notes=notes))
 
     return parts
 
 
-def _head_note(head: dict, staff: Staff, fifths: int) -> Note:
+def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
     kind = NOTEHEADS[head["code"]]
     base = {"black": 1.0, "half": 2.0, "whole": 4.0}[kind]
     quarters = base
@@ -267,7 +296,16 @@ def _head_note(head: dict, staff: Staff, fifths: int) -> Note:
         quarters *= 2 - 0.5 ** head["dots"]
     position = round((head["y"] - staff.bottom) / (staff.space / 2.0)) - 4
     clef, octaves = staff.clef
-    pitch = _shift_octave(pitch_from_position(position, clef, fifths), octaves)
+    keyed = pitch_from_position(position, clef, fifths)
+    octave = re.search(r"-?\d+$", keyed).group(0)
+    letter = keyed[0]
+    suffix = keyed[1 : len(keyed) - len(octave)]
+    if head.get("acc") is not None:
+        suffix = ACCIDENTALS[head["acc"]]
+        carry[(letter, octave)] = suffix
+    elif (letter, octave) in carry:
+        suffix = carry[(letter, octave)]
+    pitch = _shift_octave(letter + suffix + octave, octaves)
     return Note(
         pitch=pitch,
         quarters=quarters,
@@ -286,7 +324,7 @@ def _beam_levels(head: dict, staff: Staff, curves) -> int:
         if abs(c.x1 - c.x0) < 0.5
         and c.y1 - c.y0 > 2.0 * space
         and c.y0 - 1.5 * space <= head["y"] <= c.y1 + 1.5 * space
-        and abs(c.x0 - head["x"]) <= 2.0 * space
+        and -0.5 * space <= c.x0 - head["x"] <= 2.0 * space
     ]
     if not stems:
         return 0

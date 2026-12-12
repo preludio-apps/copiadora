@@ -289,7 +289,7 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
                     score = score_from_pdf(
                         str(resolve(case["source"])),
                         beats=case["beats"],
-                        fifths=case.get("key", 0),
+                        fifths=None if case.get("key", 0) == "auto" else case.get("key", 0),
                     )
                     report = {"pages": [{"page": 1}], "parts": len(score.parts)}
                 else:

@@ -213,5 +213,49 @@
     "min_note_accuracy": 0.0,
     "notes_only": true,
     "notes": "degraded raster copy of gen_digital; learned durations on, 75% aligned"
+  },
+  {
+    "name": "lean_digital",
+    "source": "../tests/source-pdfs/lean.pdf",
+    "whole_document": true,
+    "digital": true,
+    "beats": 4,
+    "key": "auto",
+    "reference": "../tests/source-pdfs/lean_truth.musicxml",
+    "min_note_accuracy": 0.95,
+    "notes": "MuseScore export; truth is the .mscz exported to MusicXML"
+  },
+  {
+    "name": "inverted_digital",
+    "source": "../tests/source-pdfs/inverted.pdf",
+    "whole_document": true,
+    "digital": true,
+    "beats": 4,
+    "key": 0,
+    "reference": "../tests/source-pdfs/inverted_truth.musicxml",
+    "min_note_accuracy": 0.95,
+    "notes": "MuseScore export; truth is the .mscz exported to MusicXML"
+  },
+  {
+    "name": "grade2_digital",
+    "source": "../tests/source-pdfs/grade2.pdf",
+    "whole_document": true,
+    "digital": true,
+    "beats": 4,
+    "key": 0,
+    "reference": "../tests/source-pdfs/grade2_truth.musicxml",
+    "min_note_accuracy": 0.95,
+    "notes": "MuseScore export; truth is the .mscz exported to MusicXML"
+  },
+  {
+    "name": "howl_digital",
+    "source": "../tests/source-pdfs/howl.pdf",
+    "whole_document": true,
+    "digital": true,
+    "beats": 3,
+    "key": -2,
+    "reference": "../tests/source-pdfs/howl_truth.musicxml",
+    "min_note_accuracy": 0.0,
+    "notes": "4 violins, 7 pages. Judge by aligned_note_accuracy (96.4%); positional note_accuracy is shift-sensitive and not gated. Violin 1 measure shift and triplets remain."
   }
 ]

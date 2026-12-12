@@ -92,15 +92,15 @@
     "metrics": {
       "slots": 801,
       "pitch_accuracy": 1.0,
-      "duration_accuracy": 0.9975031210986267,
-      "note_accuracy": 0.9975031210986267,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
       "missing": 0,
       "extra": 0,
       "measures_reference": 0,
       "measures_result": 0,
       "measures_matched": 0,
       "measure_length_accuracy": 0.0,
-      "aligned_note_accuracy": 0.9975031210986267,
+      "aligned_note_accuracy": 1.0,
       "aligned_pitch_accuracy": 1.0
     },
     "pages": 1,
@@ -146,15 +146,15 @@
     "metrics": {
       "slots": 801,
       "pitch_accuracy": 0.6204744069912609,
-      "duration_accuracy": 0.6853932584269663,
-      "note_accuracy": 0.5480649188514357,
+      "duration_accuracy": 0.686641697877653,
+      "note_accuracy": 0.5493133583021224,
       "missing": 133,
       "extra": 34,
       "measures_reference": 348,
       "measures_result": 328,
       "measures_matched": 328,
       "measure_length_accuracy": 1.0,
-      "aligned_note_accuracy": 0.6878901373283396,
+      "aligned_note_accuracy": 0.6891385767790262,
       "aligned_pitch_accuracy": 0.7415730337078652
     },
     "pages": 6,
@@ -182,18 +182,90 @@
     "metrics": {
       "slots": 28,
       "pitch_accuracy": 0.7857142857142857,
-      "duration_accuracy": 0.6785714285714286,
-      "note_accuracy": 0.6428571428571429,
+      "duration_accuracy": 0.8214285714285714,
+      "note_accuracy": 0.7857142857142857,
       "missing": 3,
       "extra": 0,
       "measures_reference": 8,
       "measures_result": 8,
       "measures_matched": 8,
-      "measure_length_accuracy": 0.875,
-      "aligned_note_accuracy": 0.75,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 0.8928571428571429,
       "aligned_pitch_accuracy": 0.8928571428571429
     },
     "pages": 1,
     "parts": 1
+  },
+  "lean_digital": {
+    "metrics": {
+      "slots": 65,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 32,
+      "measures_result": 32,
+      "measures_matched": 32,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 1.0,
+      "aligned_pitch_accuracy": 1.0
+    },
+    "pages": 1,
+    "parts": 1
+  },
+  "inverted_digital": {
+    "metrics": {
+      "slots": 73,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 19,
+      "measures_result": 19,
+      "measures_matched": 19,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 1.0,
+      "aligned_pitch_accuracy": 1.0
+    },
+    "pages": 1,
+    "parts": 1
+  },
+  "grade2_digital": {
+    "metrics": {
+      "slots": 27,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 8,
+      "measures_result": 8,
+      "measures_matched": 8,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 1.0,
+      "aligned_pitch_accuracy": 1.0
+    },
+    "pages": 1,
+    "parts": 1
+  },
+  "howl_digital": {
+    "metrics": {
+      "slots": 1326,
+      "pitch_accuracy": 0.2239819004524887,
+      "duration_accuracy": 0.5731523378582202,
+      "note_accuracy": 0.1847662141779789,
+      "missing": 211,
+      "extra": 199,
+      "measures_reference": 476,
+      "measures_result": 480,
+      "measures_matched": 476,
+      "measure_length_accuracy": 0.9432773109243697,
+      "aligned_note_accuracy": 0.9638455217748562,
+      "aligned_pitch_accuracy": 0.9967132292522597
+    },
+    "pages": 1,
+    "parts": 4
   }
 }
