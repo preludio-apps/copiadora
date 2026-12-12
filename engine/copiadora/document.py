@@ -10,6 +10,7 @@ repeat expansion. Pages and systems are processed in order.
 
 from __future__ import annotations
 
+from collections import Counter
 from typing import List, Optional, Tuple
 
 import numpy as np
@@ -187,6 +188,12 @@ def recognise_document(
     note_pages: dict = {}
     notes_per_part = 0
     page_report = []
+    page_staves = {}
+    for page in indices:
+        gray_page = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
+        page_staves[page] = _dedupe_staves(detect_staves_scan(gray_page, scale=1))
+    system_sizes = [len(system) for staves_ in page_staves.values() if staves_ for system in group_systems(staves_)]
+    parts_per_system = Counter(system_sizes).most_common(1)[0][0] if system_sizes else 1
     for page in indices:
         gray = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
         staves = _dedupe_staves(detect_staves_scan(gray, scale=1))
@@ -211,7 +218,7 @@ def recognise_document(
                 if note.pencil_confidence >= ink_threshold:
                     base = "%s@%d,%d" % (note.pitch, round(note.x), round(note.y))
                     note_pages["%s,p%d" % (base, page + 1)] = page + 1
-        for system in group_systems(staves):
+        for system in [group[:parts_per_system] for group in group_systems(staves)]:
             _consensus_barlines(converted, system, staves)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
