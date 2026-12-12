@@ -39,7 +39,7 @@ def _cmd_staffs(args: argparse.Namespace) -> int:
             args.document, page=args.page, scale=args.scale, coverage=args.coverage
         )
         if args.projection
-        else layout.detect_staves_robust(args.document, page=args.page, scale=args.scale)
+        else layout.detect_staves_scan(args.document, page=args.page, scale=args.scale)
     )
     if args.json:
         print(

@@ -83,3 +83,25 @@ class SystemGroupingTests(unittest.TestCase):
             Staff(2, [500.0, 510.0, 520.0, 530.0, 540.0]),
         ]
         self.assertEqual(group_systems(staves), [[0, 1], [2]])
+
+
+class ScanDetectorTests(unittest.TestCase):
+    """Expected counts were checked by eye against the rendered pages."""
+
+    CASES = [
+        ("Jingle Bells Trumpet 2.pdf", 0, 7),
+        ("Jingle Bells Trumpet 2.pdf", 1, 8),
+        ("bench_quartet.pdf", 0, 12),
+        ("bench_quartet.pdf", 5, 12),
+        ("Recorder Grade 4.pdf", 5, 8),
+    ]
+
+    def test_expected_staff_counts(self):
+        from copiadora.layout import detect_staves_scan
+
+        for name, page, expected in self.CASES:
+            path = SOURCES / name
+            if not path.exists():
+                continue
+            with self.subTest(name=name, page=page):
+                self.assertEqual(len(detect_staves_scan(str(path), page=page)), expected)

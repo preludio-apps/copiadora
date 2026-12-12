@@ -24,7 +24,7 @@ def estimate_skew(gray: np.ndarray, max_degrees: float = 4.0) -> float:
     if lines is None:
         return 0.0
     angles = []
-    for x1, y1, x2, y2 in lines[:, 0]:
+    for x1, y1, x2, y2 in lines.reshape(-1, 4):
         dx = x2 - x1
         if abs(dx) < 60:
             continue

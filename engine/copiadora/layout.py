@@ -124,7 +124,7 @@ def _hough_line_ys(gray: np.ndarray, join: float = 2.0, min_length: float = 100.
     if lines is None:
         return []
     segments = []
-    for x1, y1, x2, y2 in lines[:, 0]:
+    for x1, y1, x2, y2 in lines.reshape(-1, 4):
         dx, dy = x2 - x1, y2 - y1
         if abs(dx) < 60:
             continue
@@ -251,3 +251,104 @@ def annotate(image: ImageSource, staves: List[Staff], path: str, page: int = 0, 
         for y in staff.lines:
             draw.line((0, int(y), width, int(y)), fill=(220, 20, 40), width=2)
     rgb.save(path)
+
+
+def detect_staves_scan(
+    image: ImageSource,
+    page: int = 0,
+    scale: float = 3.0,
+    min_run: int = 40,
+    relative: float = 0.3,
+) -> List[Staff]:
+    """Scan-tolerant detector: adaptive binarisation + long-horizontal-run filter.
+
+    Local thresholding copes with uneven ink; the morphological opening keeps
+    only horizontal runs of at least ``min_run`` px, so text, stems and
+    handwriting drop out before staff lines are grouped.
+    """
+    rgb = render_page(image, page=page, scale=scale)
+    gray = preprocess.deskew(np.asarray(rgb.convert("L")))
+    binary = cv2.adaptiveThreshold(
+        gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 61, 12
+    )
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (min_run, 1))
+    lines = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel)
+    return staves_from_profile(
+        np.where(lines > 0, 0, 255).astype(np.uint8), 170, relative, local=True
+    )
+
+
+def detect_staves_profile(
+    image: ImageSource,
+    page: int = 0,
+    scale: float = 3.0,
+    threshold: int = 170,
+    relative: float = 0.4,
+) -> List[Staff]:
+    """Row-profile detector with a page-relative threshold, after deskew.
+
+    Staff-line rows are those whose dark count reaches ``relative`` times the
+    page's strongest rows, so it adapts to short or unevenly inked systems.
+    Five rows with near-equal spacing make a staff; spacing may vary a few
+    percent, which a fixed-grid search cannot follow.
+    """
+    rgb = render_page(image, page=page, scale=scale)
+    gray = preprocess.deskew(np.asarray(rgb.convert("L")))
+    return staves_from_profile(gray, threshold, relative)
+
+
+def staves_from_profile(
+    gray: np.ndarray, threshold: int = 170, relative: float = 0.4, local: bool = False
+) -> List[Staff]:
+    """Profile detection on an already deskewed grayscale page."""
+    counts = (gray < threshold).sum(axis=1).astype(float)
+    top = float(np.percentile(counts, 99.5))
+    if top <= 0:
+        return []
+    if local:
+        half = 150
+        padded = np.pad(counts, half, mode="edge")
+        local_max = np.lib.stride_tricks.sliding_window_view(padded, 2 * half + 1).max(axis=1)
+        reference = np.maximum(local_max, 0.1 * top)
+        rows = np.flatnonzero((counts >= relative * reference) & (counts >= 0.08 * top))
+    else:
+        rows = np.flatnonzero(counts >= relative * top)
+    groups: List[List[int]] = []
+    for row in rows:
+        if groups and row <= groups[-1][-1] + 1:
+            groups[-1].append(int(row))
+        else:
+            groups.append([int(row)])
+    ys = [float(np.average(g, weights=counts[g])) for g in groups]
+
+    found = []
+    for i in range(len(ys)):
+        for j in range(i + 1, len(ys)):
+            d = ys[j] - ys[i]
+            if d < 6:
+                continue
+            if d > 40:
+                break
+            tol = max(1.8, 0.12 * d)
+            lines, err = [ys[i], ys[j]], 0.0
+            for k in range(2, 5):
+                want = lines[-1] + d
+                near = min(ys, key=lambda y: abs(y - want))
+                if abs(near - want) > tol:
+                    break
+                err += abs(near - want)
+                lines.append(near)
+                d = (lines[-1] - lines[0]) / (len(lines) - 1)
+            if len(lines) == 5:
+                found.append((err, lines))
+    found.sort(key=lambda item: item[0])
+    chosen: List[List[float]] = []
+    for _, lines in found:
+        if all(lines[-1] < c[0] - 1 or lines[0] > c[-1] + 1 for c in chosen):
+            chosen.append(lines)
+    spacings = [np.median(np.diff(c)) for c in chosen]
+    if spacings:
+        med = float(np.median(spacings))
+        chosen = [c for c, s in zip(chosen, spacings) if abs(s - med) <= 0.25 * med]
+    chosen.sort(key=lambda c: c[0])
+    return [Staff(index=n, lines=c) for n, c in enumerate(chosen)]

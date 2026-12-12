@@ -17,7 +17,7 @@ import numpy as np
 from .detector import Detector
 from .importing import page_count, render_page
 from .interpret import measures_from
-from .layout import Staff, detect_staves_robust, group_systems
+from .layout import Staff, detect_staves_scan, group_systems
 from .model import Measure, Note, Part, Score
 from .symbols import pitch_from_position
 from .model_bridge import infer_clef, infer_key, to_detections
@@ -131,7 +131,7 @@ def recognise_document(
     page_report = []
     for page in indices:
         gray = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
-        staves = _dedupe_staves(detect_staves_robust(gray, scale=1))
+        staves = _dedupe_staves(detect_staves_scan(gray, scale=1))
         if not staves:
             page_report.append({"page": page + 1, "staves": 0, "notes": 0})
             continue
