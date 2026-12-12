@@ -132,8 +132,9 @@
     "reference": "../tests/source-pdfs/bench_quartet.musicxml",
     "flatten": true,
     "notes_only": true,
-    "min_note_accuracy": 0.0,
-    "whole_document": true
+    "min_note_accuracy": 0.8,
+    "whole_document": true,
+    "digital": true
   },
   {
     "name": "test_omr",

@@ -1,29 +1,39 @@
 """Direct symbol reading for digital (vector) PDFs, such as MuseScore exports.
 
-Digital PDFs keep music as SMuFL glyphs and vector lines, so durations and
-pitches can be read exactly instead of inferred from ink. This module handles
-single-staff systems; multi-staff systems need a grouping step first.
+Digital PDFs keep music as SMuFL glyphs and vector lines, so pitches and
+durations can be read exactly instead of inferred from ink. Staves are grouped
+into systems; each staff position within a system is one part.
 """
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional, Tuple
+import re
+from typing import List, Optional
 
 from .model import Measure, Note, Part, Score
 from .symbols import pitch_from_position
 
 NOTEHEADS = {0xE0A4: "black", 0xE0A3: "half", 0xE0A2: "whole"}
 FLAGS = {
-    0xE240: (1, "up"),
-    0xE241: (1, "down"),
-    0xE242: (2, "up"),
-    0xE243: (2, "down"),
-    0xE244: (3, "up"),
-    0xE245: (3, "down"),
+    0xE240: 1,
+    0xE241: 1,
+    0xE242: 2,
+    0xE243: 2,
+    0xE244: 3,
+    0xE245: 3,
 }
 RESTS = {0xE4E3: 4.0, 0xE4E4: 2.0, 0xE4E5: 1.0, 0xE4E6: 0.5, 0xE4E7: 0.25}
+CLEFS = {
+    0xE050: ("G", 0),
+    0xE052: ("G", -1),
+    0xE053: ("G", 1),
+    0xE062: ("F", 0),
+    0xE064: ("F", -1),
+    0xE065: ("F", 1),
+}
 DOT = 0xE1E7
 TYPE_NAMES = {4.0: "whole", 2.0: "half", 1.0: "quarter", 0.5: "eighth", 0.25: "16th", 0.125: "32nd"}
+SYSTEM_GAP = 8.0
 
 
 class Staff:
@@ -32,9 +42,10 @@ class Staff:
         self.bottom = lines[0]
         self.top = lines[-1]
         self.space = (self.top - self.bottom) / 4.0
+        self.center = (self.top + self.bottom) / 2.0
         self.x0 = x0
         self.x1 = x1
-        self.barlines: List[float] = []
+        self.clef = ("G", 0)
 
 
 def is_digital(path: str, page: int = 0) -> bool:
@@ -65,43 +76,58 @@ def _glyphs_and_curves(path: str, page: int):
 
 
 def _staves(curves) -> List[Staff]:
+    """Find five-line staves: any bottom line plus four equally spaced lines above it."""
     horizontals = sorted(
         {round(c.y0, 1) for c in curves if abs(c.y1 - c.y0) < 0.5 and c.x1 - c.x0 > 20}
     )
+
+    def present(y: float) -> bool:
+        return any(abs(h - y) < 0.3 for h in horizontals)
+
     staves: List[Staff] = []
-    i = 0
-    while i + 4 < len(horizontals):
-        group = horizontals[i : i + 5]
-        space = (group[-1] - group[0]) / 4.0
-        gaps = [b - a for a, b in zip(group, group[1:])]
-        if 3.0 <= space <= 8.0 and all(abs(g - space) <= 0.15 * space for g in gaps):
-            xs = [c for c in curves if abs(c.y1 - c.y0) < 0.5 and any(abs(c.y0 - y) < 0.3 for y in group)]
-            x0 = min(c.x0 for c in xs)
-            x1 = max(c.x1 for c in xs)
-            staves.append(Staff(group, x0, x1))
-            i += 5
+    for bottom in horizontals:
+        for top_candidate in horizontals:
+            space = (top_candidate - bottom) / 4.0
+            if not 3.0 <= space <= 8.0:
+                continue
+            lines = [bottom + k * space for k in range(5)]
+            if not all(present(y) for y in lines):
+                continue
+            if any(not (lines[-1] < s.bottom - 0.5 or lines[0] > s.top + 0.5) for s in staves):
+                break
+            xs = [c for c in curves if abs(c.y1 - c.y0) < 0.5 and any(abs(c.y0 - y) < 0.3 for y in lines)]
+            staves.append(Staff(lines, min(c.x0 for c in xs), max(c.x1 for c in xs)))
+            break
+    return sorted(staves, key=lambda staff: -staff.top)
+
+
+def _systems(staves: List[Staff]) -> List[List[Staff]]:
+    systems: List[List[Staff]] = []
+    for staff in staves:
+        if systems and systems[-1][-1].bottom - staff.top < SYSTEM_GAP * staves[0].space:
+            systems[-1].append(staff)
         else:
-            i += 1
-    for staff in staves:
-        verticals = [
-            c.x0
-            for c in curves
-            if abs(c.x1 - c.x0) < 0.5
-            and c.y0 <= staff.bottom + 0.5
-            and c.y1 >= staff.top - 0.5
-        ]
-        staff.barlines = sorted({round(x, 1) for x in verticals})
-    return staves
+            systems.append([staff])
+    return systems
 
 
-def _staff_for(staves: List[Staff], y: float) -> Optional[Staff]:
-    for staff in staves:
-        if staff.bottom - 4 * staff.space <= y <= staff.top + 4 * staff.space:
-            return staff
-    return None
+def _nearest_staff(staves: List[Staff], y: float) -> Optional[Staff]:
+    best = min(staves, key=lambda staff: abs(staff.center - y), default=None)
+    if best is None or abs(best.center - y) > 6 * best.space:
+        return None
+    return best
 
 
-def _nearest_head(heads: List[dict], staff: Staff, x: float, y: float, dy_min: float, dy_max: float, dx_max: float):
+def _shift_octave(pitch: str, octaves: int) -> str:
+    if not octaves:
+        return pitch
+    match = re.match(r"^([A-G][#b]?)(-?\d+)$", pitch)
+    if not match:
+        return pitch
+    return "%s%d" % (match.group(1), int(match.group(2)) + octaves)
+
+
+def _nearest_head(heads, staff: Staff, x: float, y: float, dy_min: float, dy_max: float, dx_max: float):
     best, best_dist = None, None
     for head in heads:
         if head["staff"] is not staff:
@@ -115,79 +141,145 @@ def _nearest_head(heads: List[dict], staff: Staff, x: float, y: float, dy_min: f
     return best
 
 
-def score_from_pdf(path: str, page: int = 0, beats: float = 4.0, fifths: int = 0) -> Score:
-    """Read one digital page into a single-part score, measure by measure."""
+def _system_boundaries(system: List[Staff], curves) -> List[float]:
+    xs = [
+        c.x0
+        for c in curves
+        if abs(c.x1 - c.x0) < 0.5
+        and c.y1 - c.y0 > system[0].space * 3
+        and any(c.y0 <= staff.bottom + 0.5 and c.y1 >= staff.top - 0.5 for staff in system)
+    ]
+    left = min(staff.x0 for staff in system)
+    bounds = sorted({round(x, 1) for x in xs if x >= left - 0.5} | {round(left, 1)})
+    return bounds
+
+
+def score_from_pdf(path: str, beats: float = 4.0, fifths: int = 0) -> Score:
+    """Read every digital page into one score; each staff position within a system is a part."""
+    from .importing import page_count
+
+    parts: List[Part] = []
+    for page in range(page_count(path)):
+        page_parts = _page_parts(path, page, fifths)
+        for index, part in enumerate(page_parts):
+            if index == len(parts):
+                parts.append(Part(part.name))
+            parts[index].measures.extend(part.measures)
+    for part in parts:
+        for number, measure in enumerate(part.measures, start=1):
+            measure.number = number
+    return Score(parts=parts, key_fifths=fifths, time_beats=beats)
+
+
+def _page_parts(path: str, page: int, fifths: int) -> List[Part]:
     glyphs, curves = _glyphs_and_curves(path, page)
-    staves = sorted(_staves(curves), key=lambda staff: -staff.top)
-    if not staves:
-        return Score(parts=[], key_fifths=fifths, time_beats=beats)
+    staves = _staves(curves)
+    systems = _systems(staves)
+    if not systems:
+        return []
 
     heads, flags, dots, rests = [], [], [], []
     for code, x, y in glyphs:
-        staff = _staff_for(staves, y)
+        staff = _nearest_staff(staves, y)
         if staff is None:
             continue
         if code in NOTEHEADS:
-            heads.append({"code": code, "x": x, "y": y, "staff": staff, "flags": 0, "dot": False})
+            heads.append({"code": code, "x": x, "y": y, "staff": staff, "flags": 0, "dots": 0, "beams": 0})
         elif code in FLAGS:
             flags.append((x, y, staff, FLAGS[code]))
         elif code == DOT:
             dots.append((x, y, staff))
         elif code in RESTS:
             rests.append((code, x, y, staff))
+        elif code in CLEFS:
+            staff.clef = CLEFS[code]
 
-    for x, y, staff, (count, direction) in flags:
-        if direction == "up":
-            head = _nearest_head(heads, staff, x, y, 0.0, 5 * staff.space, 2.0 * staff.space)
-        else:
-            head = _nearest_head(heads, staff, x, y, -5 * staff.space, 0.0, 2.0 * staff.space)
+    for x, y, staff, count in flags:
+        head = _nearest_head(heads, staff, x, y, -5 * staff.space, 5 * staff.space, 2.0 * staff.space)
         if head is not None:
             head["flags"] = max(head["flags"], count)
+
+    for head in heads:
+        if NOTEHEADS[head["code"]] == "black" and not head["flags"]:
+            head["beams"] = _beam_levels(head, head["staff"], curves)
 
     for x, y, staff in dots:
         head = _nearest_head(heads, staff, x, y, -staff.space, staff.space, 3.0 * staff.space)
         if head is not None:
-            head["dot"] = True
+            head["dots"] += 1
 
-    notes: List[Tuple[Staff, float, Note]] = []
-    for head in heads:
-        staff = head["staff"]
-        base = {"black": 1.0, "half": 2.0, "whole": 4.0}[NOTE_KIND[head["code"]]]
-        quarters = base
-        if NOTE_KIND[head["code"]] == "black" and head["flags"]:
-            quarters = 1.0 / (2 ** head["flags"])
-        if head["dot"]:
-            quarters *= 1.5
-        position = round((head["y"] - staff.bottom) / (staff.space / 2.0)) - 4
-        note = Note(
-            pitch=pitch_from_position(position, "G", fifths),
-            quarters=quarters,
-            note_type=TYPE_NAMES.get(base if not head["flags"] else quarters, "quarter"),
-            dot=head["dot"],
-            source_box=[head["x"], head["y"], head["x"], head["y"]],
-        )
-        notes.append((staff, head["x"], note))
+    max_parts = max(len(system) for system in systems)
+    parts = [Part("Part %d" % (index + 1)) for index in range(max_parts)]
+    for system in systems:
+        bounds = _system_boundaries(system, curves)
+        for index, staff in enumerate(system):
+            members = []
+            for head in heads:
+                if head["staff"] is staff:
+                    members.append((head["x"], _head_note(head, staff, fifths)))
+            for code, x, y, rest_staff in rests:
+                if rest_staff is staff:
+                    members.append((x, Note(pitch="REST", quarters=RESTS[code], note_type=TYPE_NAMES[RESTS[code]])))
+            for left, right in zip(bounds, bounds[1:]):
+                if right - left < 4:
+                    continue
+                inside = sorted(
+                    [item for item in members if left <= item[0] < right - 0.5], key=lambda item: item[0]
+                )
+                parts[index].measures.append(
+                    Measure(number=len(parts[index].measures) + 1, notes=[note for _, note in inside])
+                )
 
-    for code, x, y, staff in rests:
-        quarters = RESTS[code]
-        note = Note(pitch="REST", quarters=quarters, note_type=TYPE_NAMES.get(quarters, "quarter"))
-        notes.append((staff, x, note))
+    return parts
 
-    measures: List[Measure] = []
-    for staff in staves:
-        bounds = sorted(set([staff.x0] + [x for x in staff.barlines if x >= staff.x0 - 0.5]))
-        for left, right in zip(bounds, bounds[1:]):
-            if right - left < 4:
-                continue
-            members = [(x, note) for s, x, note in notes if s is staff and left <= x < right - 0.5]
-            members.sort(key=lambda item: item[0])
-            measures.append(Measure(number=len(measures) + 1, notes=[note for _, note in members]))
 
-    return Score(
-        parts=[Part("Part 1", measures=measures)],
-        key_fifths=fifths,
-        time_beats=beats,
+def _head_note(head: dict, staff: Staff, fifths: int) -> Note:
+    kind = NOTEHEADS[head["code"]]
+    base = {"black": 1.0, "half": 2.0, "whole": 4.0}[kind]
+    quarters = base
+    if kind == "black" and head["flags"]:
+        quarters = 1.0 / (2 ** head["flags"])
+    elif kind == "black" and head["beams"]:
+        quarters = 1.0 / (2 ** head["beams"])
+    if head["dots"]:
+        quarters *= 2 - 0.5 ** head["dots"]
+    position = round((head["y"] - staff.bottom) / (staff.space / 2.0)) - 4
+    clef, octaves = staff.clef
+    pitch = _shift_octave(pitch_from_position(position, clef, fifths), octaves)
+    return Note(
+        pitch=pitch,
+        quarters=quarters,
+        note_type=TYPE_NAMES.get(quarters if kind == "black" and (head["flags"] or head["beams"]) else base, "quarter"),
+        dot=bool(head["dots"]),
+        source_box=[head["x"], head["y"], head["x"], head["y"]],
     )
 
 
-NOTE_KIND = {code: name for code, name in NOTEHEADS.items()}
+def _beam_levels(head: dict, staff: Staff, curves) -> int:
+    """Number of beam bars crossing the stem of a notehead (0 when unbeamed)."""
+    space = staff.space
+    stems = [
+        c
+        for c in curves
+        if abs(c.x1 - c.x0) < 0.5
+        and c.y1 - c.y0 > 2.0 * space
+        and c.y0 - 1.5 * space <= head["y"] <= c.y1 + 1.5 * space
+        and abs(c.x0 - head["x"]) <= 2.0 * space
+    ]
+    if not stems:
+        return 0
+    stem = min(stems, key=lambda c: abs(c.x0 - head["x"]))
+    up = stem.y1 - head["y"] > head["y"] - stem.y0
+    tip = stem.y1 if up else stem.y0
+    bars = set()
+    for c in curves:
+        if not c.fill or c.y1 - c.y0 > 6.0 or c.x1 - c.x0 < 3.0:
+            continue
+        if not (c.x0 - 0.5 <= stem.x0 <= c.x1 + 0.5):
+            continue
+        centre = (c.y0 + c.y1) / 2.0
+        if up and tip - 1.5 * space <= centre <= tip + 0.5 * space:
+            bars.add(round(centre))
+        elif not up and tip - 0.5 * space <= centre <= tip + 1.5 * space:
+            bars.add(round(centre))
+    return min(len(bars), 3)
