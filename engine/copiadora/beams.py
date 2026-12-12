@@ -18,14 +18,14 @@ from .layout import Staff
 from .symbols import Note
 
 MIN_FRACTION = 0.65
-MIN_THICKNESS = 4
+MIN_THICKNESS = 6
 
 
 def beam_levels(gray: np.ndarray, notes: List[Note], staff: Staff) -> Dict[int, int]:
     """Return beam level (0-3) for each note, by index in ``notes``."""
     levels: Dict[int, int] = {}
     ordered = sorted(enumerate(notes), key=lambda pair: pair[1].x)
-    reach = max(30, int(staff.spacing * 4))
+    reach = max(30, int(staff.spacing * 6))
     rows = [
         y
         for y in range(

@@ -75,14 +75,14 @@
     "metrics": {
       "slots": 14,
       "pitch_accuracy": 1.0,
-      "duration_accuracy": 1.0,
-      "note_accuracy": 1.0,
+      "duration_accuracy": 0.6428571428571429,
+      "note_accuracy": 0.6428571428571429,
       "missing": 0,
       "extra": 0,
       "measures_reference": 4,
       "measures_result": 4,
       "measures_matched": 4,
-      "measure_length_accuracy": 1.0
+      "measure_length_accuracy": 0.75
     },
     "ink": {},
     "staves": 1,
@@ -92,15 +92,15 @@
     "metrics": {
       "slots": 801,
       "pitch_accuracy": 0.20724094881398253,
-      "duration_accuracy": 0.21348314606741572,
-      "note_accuracy": 0.06991260923845194,
+      "duration_accuracy": 0.2222222222222222,
+      "note_accuracy": 0.07365792759051186,
       "missing": 78,
       "extra": 0,
       "measures_reference": 0,
       "measures_result": 0,
       "measures_matched": 0,
       "measure_length_accuracy": 0.0,
-      "aligned_note_accuracy": 0.5268414481897628,
+      "aligned_note_accuracy": 0.5767790262172284,
       "aligned_pitch_accuracy": 0.568039950062422
     },
     "pages": 6,
