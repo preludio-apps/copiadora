@@ -18,7 +18,7 @@ from .layout import Staff
 from .symbols import Note
 
 MIN_FRACTION = 0.65
-MIN_THICKNESS = 6
+MIN_THICKNESS = 5
 
 
 def beam_levels(gray: np.ndarray, notes: List[Note], staff: Staff) -> Dict[int, int]:
