@@ -91,17 +91,17 @@
   "quartet_full": {
     "metrics": {
       "slots": 801,
-      "pitch_accuracy": 0.20724094881398253,
+      "pitch_accuracy": 0.2222222222222222,
       "duration_accuracy": 0.21972534332084895,
-      "note_accuracy": 0.07116104868913857,
+      "note_accuracy": 0.07240948813982521,
       "missing": 78,
       "extra": 0,
       "measures_reference": 0,
       "measures_result": 0,
       "measures_matched": 0,
       "measure_length_accuracy": 0.0,
-      "aligned_note_accuracy": 0.5742821473158551,
-      "aligned_pitch_accuracy": 0.568039950062422
+      "aligned_note_accuracy": 0.6891385767790262,
+      "aligned_pitch_accuracy": 0.6092384519350812
     },
     "pages": 6,
     "parts": 4
