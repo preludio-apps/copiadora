@@ -283,12 +283,22 @@ def _cmd_benchmark(args: argparse.Namespace) -> int:
 
             try:
                 clef_map = case.get("clef_map")
-                score, report = recognise_document(
-                    str(resolve(case["source"])),
-                    beats=case["beats"],
-                    fifths=case.get("key", 0),
-                    clef_map=clef_map,
-                )
+                if case.get("digital"):
+                    from .vector_pdf import score_from_pdf
+
+                    score = score_from_pdf(
+                        str(resolve(case["source"])),
+                        beats=case["beats"],
+                        fifths=case.get("key", 0),
+                    )
+                    report = {"pages": [{"page": 1}], "parts": len(score.parts)}
+                else:
+                    score, report = recognise_document(
+                        str(resolve(case["source"])),
+                        beats=case["beats"],
+                        fifths=case.get("key", 0),
+                        clef_map=clef_map,
+                    )
                 with tempfile.TemporaryDirectory() as folder:
                     result_path = str(Path(folder) / "result.musicxml")
                     export.write_musicxml(score, result_path)

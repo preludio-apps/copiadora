@@ -105,5 +105,23 @@
     },
     "pages": 6,
     "parts": 4
+  },
+  "test_omr": {
+    "metrics": {
+      "slots": 95,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
+      "extra": 0,
+      "measures_reference": 32,
+      "measures_result": 32,
+      "measures_matched": 32,
+      "measure_length_accuracy": 1.0,
+      "aligned_note_accuracy": 1.0,
+      "aligned_pitch_accuracy": 1.0
+    },
+    "pages": 1,
+    "parts": 1
   }
 }

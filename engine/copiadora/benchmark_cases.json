@@ -134,5 +134,21 @@
     "notes_only": true,
     "min_note_accuracy": 0.0,
     "whole_document": true
+  },
+  {
+    "name": "test_omr",
+    "source": "../tests/source-pdfs/test_omr.pdf",
+    "whole_document": true,
+    "beats": 4,
+    "key": 2,
+    "clef_map": {
+      "0": {
+        "clef": "G",
+        "octave": 0
+      }
+    },
+    "reference": "../tests/source-pdfs/test_omr.musicxml",
+    "min_note_accuracy": 0.8,
+    "digital": true
   }
 ]
