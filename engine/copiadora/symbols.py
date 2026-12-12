@@ -22,7 +22,7 @@ from .ink import pencil_confidence
 from .layout import Staff, detect_staves, detect_staves_robust
 
 _LETTERS = ["C", "D", "E", "F", "G", "A", "B"]
-_BASE = {"G": 30, "C": 28, "F": 18}  # diatonic number of the bottom line note
+_BASE = {"G": 30, "C": 24, "F": 18}  # diatonic number of the bottom line note
 
 
 @dataclass
