@@ -118,13 +118,20 @@ excerpt, `--passage MIN:MAX` restricts detections to a horizontal span.
 
 `copiadora.cli convert PDF --out result.musicxml` recognises every page and
 staff of a whole document. `CopiadoraApp` opens a PDF chooser and uses this
-whole-document path; `CopiadoraApp <pdf> [page] [staves]` runs recognition, opens the review panel
-and offers "Finalise score" to re-run with the saved decisions and save the
-approved MusicXML through a standard file dialog. The review panel now has a
-page picker (flagged notes are tagged with their source page), per-decision
-colour coding, summary counts, ignore-all-pending and visible errors;
-recognition runs off the main thread so the window stays responsive. `scripts/review.sh <pdf>` recognises a staff, writes a review report and opens
-the SwiftUI panel. `recognise-model --json` emits a machine-readable summary.
+whole-document path; `CopiadoraApp <pdf>` runs recognition immediately. The
+start screen takes beats per measure and key fifths before recognition. After
+recognition, the **Corrections** pane lists every measure whose durations do not
+fill the meter. Choosing a measure shows its notes in correction order; the
+reviewer can set an explicit written pitch and/or length and apply the list to
+the preview. **Finalise score** re-runs with the saved ink decisions, applies
+the correction list and saves the approved MusicXML through a standard file
+dialog. Handwritten notes with no decision block finalisation and send the user
+to the **Ink review** pane, which has a page picker (flagged notes are tagged
+with their source page), per-decision colour coding, summary counts,
+ignore-all-pending and visible errors. Recognition runs off the main thread so
+the window stays responsive. `scripts/review.sh <pdf>` recognises a staff,
+writes a review report and opens the SwiftUI panel. `recognise-model --json`
+emits a machine-readable summary.
 
 `scripts/package.sh [out.dmg]` builds an unsigned development DMG with the
 engine, models, notices and the review panel. `copiadora doctor` reports missing

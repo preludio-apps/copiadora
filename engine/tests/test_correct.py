@@ -3,7 +3,7 @@ import os
 import tempfile
 import unittest
 
-from copiadora.correct import apply_corrections, flag_measures
+from copiadora.correct import apply_corrections, flag_measures, list_measure_notes
 
 XML = """<?xml version="1.0" encoding="UTF-8"?>
 <score-partwise version="3.1">
@@ -57,6 +57,12 @@ class CorrectTests(unittest.TestCase):
         self.assertIn((1, "Eb4"), tokens)
         self.assertEqual([e.quarters for e in score.parts[0].events if e.measure == 2][1], 2.0)
         self.assertEqual(flag_measures(out), [])
+
+    def test_lists_notes_in_correction_order(self):
+        notes = list_measure_notes(self.source, 1, 2)
+        self.assertEqual([n["note"] for n in notes], [0, 1])
+        self.assertEqual(notes[0]["pitch"], "G4")
+        self.assertEqual(notes[1]["type"], "quarter")
 
     def test_bad_addresses_are_reported_not_applied(self):
         out = os.path.join(self.dir, "out.musicxml")

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Desktop correction flow: measure-length flags, per-measure note listing and
+  explicit pitch/length edits; finalise re-applies the saved decisions and
+  corrections before export. Handwritten notes without a decision block export.
+- Added beats-per-measure and key-fifths fields to the app, and a CLI `notes`
+  command that lists a measure in correction order.
 - Fixed broken classical `recognise` command, benchmark path resolution,
   cross-page decision IDs, per-page review geometry, absent file importer,
   stale save dialog timing, and ignored cue/page fields in score builders.

@@ -37,6 +37,32 @@ public struct InkReport: Codable {
     public let pages: [PageInfo]?
 }
 
+public struct FlaggedMeasure: Codable, Identifiable, Hashable {
+    public var id: String { "\(part)-\(measure)" }
+    public let part: Int
+    public let part_name: String
+    public let measure: Int
+    public let beats: Double
+    public let expected: Double
+}
+
+public struct MeasureNote: Codable, Identifiable, Hashable {
+    public var id: Int { note }
+    public let note: Int
+    public let pitch: String
+    public let quarters: Double
+    public let type: String
+}
+
+public struct NoteCorrection: Codable, Identifiable, Equatable {
+    public var id = UUID()
+    public let part: Int
+    public let measure: Int
+    public let note: Int
+    public let pitch: String?
+    public let quarters: Double?
+}
+
 public final class ReviewModel: ObservableObject {
     @Published public var report: InkReport?
     @Published public var decisions: [String: String] = [:]
@@ -53,4 +79,16 @@ public final class ReviewModel: ObservableObject {
     @Published public var outputURL: URL?
     @Published public var isImporting: Bool = false
     @Published public var pdfURL: URL?
+    @Published public var flags: [FlaggedMeasure] = []
+    @Published public var corrections: [NoteCorrection] = []
+    @Published public var selectedFlag: FlaggedMeasure?
+    @Published public var selectedNotes: [MeasureNote] = []
+    @Published public var draftNote: Int?
+    @Published public var draftPitch: String = ""
+    @Published public var draftQuarters: Double = 0
+    @Published public var scorePath: String?
+    @Published public var baseScorePath: String?
+    @Published public var reviewPane: Int = 0
+    @Published public var beats: String = "4"
+    @Published public var keyFifths: String = "0"
 }

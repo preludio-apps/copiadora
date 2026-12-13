@@ -636,6 +636,12 @@ def build_parser() -> argparse.ArgumentParser:
     flag.add_argument("musicxml")
     flag.set_defaults(func=_cmd_flag)
 
+    notes = sub.add_parser("notes", help="list the notes of one measure, in correction order")
+    notes.add_argument("musicxml")
+    notes.add_argument("--part", type=int, required=True)
+    notes.add_argument("--measure", type=int, required=True)
+    notes.set_defaults(func=_cmd_notes)
+
     correct = sub.add_parser("correct", help="apply explicit note corrections to a MusicXML file")
     correct.add_argument("musicxml")
     correct.add_argument("corrections", help="JSON list or {\"corrections\": [...]}")
@@ -666,6 +672,13 @@ def _cmd_flag(args) -> int:
     from .correct import flag_measures
 
     print(json.dumps(flag_measures(args.musicxml), indent=2))
+    return 0
+
+
+def _cmd_notes(args) -> int:
+    from .correct import list_measure_notes
+
+    print(json.dumps(list_measure_notes(args.musicxml, args.part, args.measure), indent=2))
     return 0
 
 

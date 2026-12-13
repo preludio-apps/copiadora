@@ -46,6 +46,38 @@ def flag_measures(path: str) -> List[dict]:
     return flags
 
 
+def list_measure_notes(path: str, part: int, measure: int) -> List[dict]:
+    """Notes of one measure in the order ``apply_corrections`` addresses them."""
+    root = ET.parse(path).getroot()
+    parts = root.findall("part")
+    if not 1 <= part <= len(parts):
+        raise ValueError("no such part: %d" % part)
+    target = next(
+        (m for m in parts[part - 1].findall("measure") if m.get("number") == str(measure)),
+        None,
+    )
+    if target is None:
+        raise ValueError("no such measure: %d" % measure)
+    notes = []
+    for index, note in enumerate(target.findall("note")):
+        pitch = None
+        pitch_el = note.find("pitch")
+        if pitch_el is not None:
+            step = pitch_el.findtext("step", "")
+            alter = int(float(pitch_el.findtext("alter", "0")))
+            accidental = {1: "#", -1: "b", 2: "##", -2: "bb"}.get(alter, "")
+            pitch = "%s%s%s" % (step, accidental, pitch_el.findtext("octave", ""))
+        notes.append(
+            {
+                "note": index,
+                "pitch": pitch or "REST",
+                "quarters": float(note.findtext("duration", "0")),
+                "type": note.findtext("type", ""),
+            }
+        )
+    return notes
+
+
 def _set_pitch(note: ET.Element, pitch: str) -> None:
     match = STEP.match(pitch)
     if not match:

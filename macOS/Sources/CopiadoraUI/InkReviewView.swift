@@ -179,7 +179,9 @@ public struct InkReviewView: View {
         do {
             let report = try JSONDecoder().decode(InkReport.self, from: Data(contentsOf: URL(fileURLWithPath: reportPath)))
             model.report = report
-            model.decisions = report.candidates.reduce(into: [String: String]()) { $0[$1.id] = $1.decision }
+            for candidate in report.candidates where model.decisions[candidate.id] == nil {
+                model.decisions[candidate.id] = candidate.decision
+            }
             model.currentPage = 1
             let info = report.pages?.first { $0.page == model.currentPage }
             model.pageImage = try renderPage(
