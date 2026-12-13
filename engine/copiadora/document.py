@@ -262,7 +262,7 @@ def recognise_document(
             }
         )
 
-    score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths))
+    score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths), time_beats=beats)
     score, ink = apply_decisions(score, decisions or {}, ink_threshold)
     for candidate in ink["candidates"]:
         candidate["page"] = note_pages.get(candidate["id"], 1)

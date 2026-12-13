@@ -632,6 +632,16 @@ def build_parser() -> argparse.ArgumentParser:
     convert.add_argument("--clef-map", help="JSON slot to clef/octave map")
     convert.set_defaults(func=_cmd_convert)
 
+    flag = sub.add_parser("flag", help="list measures whose durations do not fill the time signature")
+    flag.add_argument("musicxml")
+    flag.set_defaults(func=_cmd_flag)
+
+    correct = sub.add_parser("correct", help="apply explicit note corrections to a MusicXML file")
+    correct.add_argument("musicxml")
+    correct.add_argument("corrections", help="JSON list or {\"corrections\": [...]}")
+    correct.add_argument("--out", required=True)
+    correct.set_defaults(func=_cmd_correct)
+
     doctor = sub.add_parser("doctor", help="check local model and tool availability")
     doctor.set_defaults(func=_cmd_doctor)
 
@@ -650,6 +660,21 @@ def build_parser() -> argparse.ArgumentParser:
     detect.add_argument("--out", help="save detections as JSON")
     detect.set_defaults(func=_cmd_detect)
     return parser
+
+
+def _cmd_flag(args) -> int:
+    from .correct import flag_measures
+
+    print(json.dumps(flag_measures(args.musicxml), indent=2))
+    return 0
+
+
+def _cmd_correct(args) -> int:
+    from .correct import apply_corrections, load_corrections
+
+    result = apply_corrections(args.musicxml, load_corrections(args.corrections), args.out)
+    print(json.dumps(result, indent=2))
+    return 0 if not result["errors"] else 1
 
 
 def main(argv=None) -> int:

@@ -280,7 +280,7 @@
       "measures_reference": 46,
       "measures_result": 46,
       "measures_matched": 44,
-      "measure_length_accuracy": 0.0,
+      "measure_length_accuracy": 0.8863636363636364,
       "aligned_note_accuracy": 0.5092592592592593,
       "aligned_pitch_accuracy": 0.6898148148148148
     },
