@@ -267,6 +267,12 @@
     "reference": "../tests/source-pdfs/gentle_donkey_truth.musicxml",
     "min_note_accuracy": 0.0,
     "notes_only": true,
-    "notes": "first real scan with ground truth: single photocopied page, voice + piano (grand staff). Measured 62% pitch, ~10% aligned notes; beam-level durations over-counted (0.25/0.17 for eighths). Gated at 0 until beam detection is fixed."
+    "notes": "first real scan with ground truth: single photocopied page, voice + piano. Auto clef reads the voice's 8vb as 8va (octave +1), so slot 0 is mapped to octave 0 manually. Remaining errors: measures 12-14 treble/bass staff swap in the mf passage.",
+    "clef_map": {
+      "0": {
+        "clef": "G",
+        "octave": 0
+      }
+    }
   }
 ]

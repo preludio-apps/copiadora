@@ -224,7 +224,7 @@ def recognise_document(
             _consensus_barlines(converted, system, staves)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
-                scheme = (clef_map or {}).get(str(slot)) if clef_map else auto.get(slot)
+                scheme = (clef_map or {}).get(str(slot)) or auto.get(slot)
                 if not scheme:
                     continue
                 chosen_clef = scheme.get("clef", "G")

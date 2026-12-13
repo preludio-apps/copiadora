@@ -271,17 +271,17 @@
   "gentle_donkey_scan": {
     "metrics": {
       "slots": 216,
-      "pitch_accuracy": 0.12962962962962962,
+      "pitch_accuracy": 0.13425925925925927,
       "duration_accuracy": 0.2962962962962963,
-      "note_accuracy": 0.09722222222222222,
+      "note_accuracy": 0.10185185185185185,
       "missing": 100,
       "extra": 22,
       "measures_reference": 46,
       "measures_result": 49,
       "measures_matched": 44,
       "measure_length_accuracy": 0.0,
-      "aligned_note_accuracy": 0.3425925925925926,
-      "aligned_pitch_accuracy": 0.6203703703703703
+      "aligned_note_accuracy": 0.46296296296296297,
+      "aligned_pitch_accuracy": 0.6574074074074074
     },
     "pages": 1,
     "parts": 3
