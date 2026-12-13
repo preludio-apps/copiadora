@@ -19,10 +19,10 @@ from .symbols import Note
 
 MIN_FRACTION = 0.65
 MIN_THICKNESS = 5
-MIN_THICKNESS_FRACTION = 0.36
+SCAN_MIN_THICKNESS_FRACTION = 0.36
 
 
-def beam_levels(gray: np.ndarray, notes: List[Note], staff: Staff) -> Dict[int, int]:
+def beam_levels(gray: np.ndarray, notes: List[Note], staff: Staff, min_fraction: float = 0.0) -> Dict[int, int]:
     """Return beam level (0-3) for each note, by index in ``notes``."""
     levels: Dict[int, int] = {}
     ordered = sorted(enumerate(notes), key=lambda pair: pair[1].x)
@@ -43,7 +43,7 @@ def beam_levels(gray: np.ndarray, notes: List[Note], staff: Staff) -> Dict[int, 
         if end <= start:
             continue
         bands, thickness = 0, 0
-        minimum = max(MIN_THICKNESS, MIN_THICKNESS_FRACTION * staff.spacing)
+        minimum = max(MIN_THICKNESS, min_fraction * staff.spacing)
         for y in rows:
             fraction = float((gray[y, start:end] < 190).mean())
             if fraction >= MIN_FRACTION:

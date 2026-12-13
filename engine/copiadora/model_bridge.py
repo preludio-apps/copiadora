@@ -101,6 +101,7 @@ def to_detections(
     fifths: int = 0,
     min_x_fraction: float = 0.12,
     use_beams: bool = True,
+    beam_min_fraction: float = 0.0,
     include_rests: bool = False,
     learned_durations: bool = False,
 ) -> List[Detection]:
@@ -179,7 +180,7 @@ def to_detections(
 
         if use_beams:
             note_indices = [i for i, note in enumerate(notes) if note.pitch != "REST"]
-            detected = beam_levels(gray, [notes[i] for i in note_indices], staff)
+            detected = beam_levels(gray, [notes[i] for i in note_indices], staff, beam_min_fraction)
             levels = {
                 note_indices[index]: level for index, level in detected.items()
             }

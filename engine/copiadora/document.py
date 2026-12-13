@@ -15,6 +15,7 @@ from typing import List, Optional, Tuple
 
 import numpy as np
 
+from .beams import SCAN_MIN_THICKNESS_FRACTION
 from .detector import Detector
 from .importing import page_count, render_page
 from .interpret import measures_from
@@ -212,6 +213,7 @@ def recognise_document(
             page_fifths,
             include_rests=len(staves) > 1 or bool(clef_map),
             learned_durations=True,
+            beam_min_fraction=SCAN_MIN_THICKNESS_FRACTION,
         )
         for detection in converted:
             for note in detection.notes:
