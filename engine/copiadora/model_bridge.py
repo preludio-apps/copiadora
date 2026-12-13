@@ -111,7 +111,11 @@ def to_detections(
     threshold = _otsu(note_fills)
 
     results: List[Detection] = []
-    for staff in staves:
+    owner = {}
+    for item in detections:
+        cy = (item.xyxy[1] + item.xyxy[3]) / 2.0
+        owner[id(item)] = min(range(len(staves)), key=lambda i: abs(cy - (staves[i].top + staves[i].bottom) / 2.0))
+    for staff_index, staff in enumerate(staves):
         notes: List[Note] = []
         items: list = []
         bars: List[float] = []
@@ -119,6 +123,8 @@ def to_detections(
             cx = (item.xyxy[0] + item.xyxy[2]) / 2.0
             cy = (item.xyxy[1] + item.xyxy[3]) / 2.0
             if cx < gray.shape[1] * min_x_fraction:
+                continue
+            if owner[id(item)] != staff_index:
                 continue
             # Ledger-line notes can sit well outside the five staff lines.
             ledger = staff.spacing * 2.5

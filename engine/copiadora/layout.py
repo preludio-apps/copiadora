@@ -9,6 +9,7 @@ The output is staff geometry only. It does not decide pitch, notes or rhythm.
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 from statistics import median
 from typing import List
@@ -239,7 +240,15 @@ def group_systems(staves: List[Staff]) -> List[List[int]]:
             systems[-1].append(index)
         else:
             systems.append([index])
-    return systems
+    sizes = [len(system) for system in systems if len(system) > 1]
+    typical = Counter(sizes).most_common(1)[0][0] if sizes else 0
+    merged: List[List[int]] = []
+    for system in systems:
+        if merged and len(merged[-1]) < typical and len(system) < typical and len(merged[-1]) + len(system) <= typical:
+            merged[-1].extend(system)
+        else:
+            merged.append(system)
+    return merged
 
 
 def annotate(image: ImageSource, staves: List[Staff], path: str, page: int = 0, scale: float = 3.0) -> None:
