@@ -58,14 +58,14 @@
     "metrics": {
       "slots": 14,
       "pitch_accuracy": 1.0,
-      "duration_accuracy": 1.0,
-      "note_accuracy": 1.0,
+      "duration_accuracy": 0.6428571428571429,
+      "note_accuracy": 0.6428571428571429,
       "missing": 0,
       "extra": 0,
       "measures_reference": 4,
       "measures_result": 4,
       "measures_matched": 4,
-      "measure_length_accuracy": 1.0
+      "measure_length_accuracy": 0.75
     },
     "ink": {},
     "staves": 1,
@@ -75,8 +75,8 @@
     "metrics": {
       "slots": 14,
       "pitch_accuracy": 1.0,
-      "duration_accuracy": 0.8571428571428571,
-      "note_accuracy": 0.8571428571428571,
+      "duration_accuracy": 0.6428571428571429,
+      "note_accuracy": 0.6428571428571429,
       "missing": 0,
       "extra": 0,
       "measures_reference": 4,
@@ -146,15 +146,15 @@
     "metrics": {
       "slots": 801,
       "pitch_accuracy": 0.6204744069912609,
-      "duration_accuracy": 0.686641697877653,
-      "note_accuracy": 0.5493133583021224,
+      "duration_accuracy": 0.6928838951310862,
+      "note_accuracy": 0.5518102372034956,
       "missing": 133,
       "extra": 34,
       "measures_reference": 348,
       "measures_result": 328,
       "measures_matched": 328,
-      "measure_length_accuracy": 1.0,
-      "aligned_note_accuracy": 0.6891385767790262,
+      "measure_length_accuracy": 0.9969512195121951,
+      "aligned_note_accuracy": 0.6916354556803995,
       "aligned_pitch_accuracy": 0.7415730337078652
     },
     "pages": 6,
@@ -267,5 +267,23 @@
     },
     "pages": 1,
     "parts": 4
+  },
+  "gentle_donkey_scan": {
+    "metrics": {
+      "slots": 216,
+      "pitch_accuracy": 0.12962962962962962,
+      "duration_accuracy": 0.2962962962962963,
+      "note_accuracy": 0.09722222222222222,
+      "missing": 100,
+      "extra": 22,
+      "measures_reference": 46,
+      "measures_result": 49,
+      "measures_matched": 44,
+      "measure_length_accuracy": 0.0,
+      "aligned_note_accuracy": 0.3425925925925926,
+      "aligned_pitch_accuracy": 0.6203703703703703
+    },
+    "pages": 1,
+    "parts": 3
   }
 }

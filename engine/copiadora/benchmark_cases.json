@@ -257,5 +257,16 @@
     "reference": "../tests/source-pdfs/howl_truth.musicxml",
     "min_note_accuracy": 0.0,
     "notes": "4 violins, 7 pages. Judge by aligned_note_accuracy (96.4%); positional note_accuracy is shift-sensitive and not gated. Violin 1 measure shift and triplets remain."
+  },
+  {
+    "name": "gentle_donkey_scan",
+    "source": "../tests/source-pdfs/gentle_donkey_scan.pdf",
+    "whole_document": true,
+    "beats": 3,
+    "key": "auto",
+    "reference": "../tests/source-pdfs/gentle_donkey_truth.musicxml",
+    "min_note_accuracy": 0.0,
+    "notes_only": true,
+    "notes": "first real scan with ground truth: single photocopied page, voice + piano (grand staff). Measured 62% pitch, ~10% aligned notes; beam-level durations over-counted (0.25/0.17 for eighths). Gated at 0 until beam detection is fixed."
   }
 ]
