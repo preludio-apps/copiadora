@@ -29,7 +29,7 @@ def _vector_staves(source, page):
     from .vector_pdf import _glyphs_and_curves, _staves
 
     return _staves(_glyphs_and_curves(source, page)[1])
-from .model_bridge import infer_clef, infer_key, to_detections
+from .model_bridge import infer_clef, infer_key, infer_meter, to_detections
 from .review import apply_decisions
 from .symbols import Detection
 
@@ -131,7 +131,7 @@ def _auto_clefs(detections, system_staves, width: int) -> dict:
 
 def recognise_document(
     source: str,
-    beats: float = 4.0,
+    beats = 4.0,
     clef: str = "G",
     fifths: int = 0,
     scale: float = 3.0,
@@ -154,11 +154,12 @@ def recognise_document(
                 indices.append(int(part) - 1)
     else:
         indices = list(range(total))
+    beats_arg = None if str(beats) == "auto" else float(beats)
 
     if str(source).lower().endswith(".pdf") and not pages and is_digital(source):
         from .vector_pdf import score_from_pdf
 
-        score = score_from_pdf(source, beats=beats, fifths=None if fifths == "auto" else int(fifths))
+        score = score_from_pdf(source, beats=beats_arg, fifths=None if str(fifths) == "auto" else int(fifths))
         notes = sum(len(m.notes) for part in score.parts for m in part.measures)
         report = {
             "pages": [
@@ -182,6 +183,9 @@ def recognise_document(
             "page_height": 792,
             "pencilled_candidates": 0,
             "reader": "vector",
+            "time_beats": score.time_beats,
+            "time_beat_type": score.time_beat_type,
+            "key_fifths": score.key_fifths,
         }
         return score, report
 
@@ -195,6 +199,9 @@ def recognise_document(
         page_staves[page] = _dedupe_staves(detect_staves_scan(gray_page, scale=1))
     system_sizes = [len(system) for staves_ in page_staves.values() if staves_ for system in group_systems(staves_)]
     parts_per_system = Counter(system_sizes).most_common(1)[0][0] if system_sizes else 1
+    page_beats = []
+    page_beat_types = []
+    page_keys = []
     for page in indices:
         gray = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
         staves = _dedupe_staves(detect_staves_scan(gray, scale=1))
@@ -203,7 +210,13 @@ def recognise_document(
             continue
         spacing = float(np.median([staff.spacing for staff in staves]))
         detections = detector.detect_page(gray, staff_space=spacing)
-        page_fifths = infer_key(detections) if fifths == "auto" else int(fifths)
+        meter = infer_meter(detections)
+        if meter:
+            page_beats.append(meter[0])
+            page_beat_types.append(meter[1])
+        page_fifths = infer_key(detections) if str(fifths) == "auto" else int(fifths)
+        if str(fifths) == "auto":
+            page_keys.append(page_fifths)
         page_clef = infer_clef(detections) if clef == "auto" else clef
         converted = to_detections(
             detections,
@@ -220,6 +233,16 @@ def recognise_document(
                 if note.pencil_confidence >= ink_threshold:
                     base = "%s@%d,%d" % (note.pitch, round(note.x), round(note.y))
                     note_pages["%s,p%d" % (base, page + 1)] = page + 1
+        # Measure grouping uses quarter-note capacity. When auto, prefer the
+        # most common meter seen so far; fall back to 4/4 until one is found.
+        if beats_arg is not None:
+            selected_beats = beats_arg
+        elif page_beats and page_beat_types:
+            meter_counts = Counter(zip(page_beats, page_beat_types))
+            beat_n, beat_d = meter_counts.most_common(1)[0][0]
+            selected_beats = beat_n * 4.0 / beat_d
+        else:
+            selected_beats = 4.0
         for system in [group[:parts_per_system] for group in group_systems(staves)]:
             _consensus_barlines(converted, system, staves)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
@@ -245,7 +268,7 @@ def recognise_document(
                             number + octave,
                         )
                     note.pitch = pitch
-            for slot, measures in _system_measures(converted, staves, system, beats, page + 1):
+            for slot, measures in _system_measures(converted, staves, system, selected_beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))
                 for measure in measures:
@@ -262,7 +285,24 @@ def recognise_document(
             }
         )
 
-    score = Score(parts=parts, key_fifths=0 if fifths == "auto" else int(fifths), time_beats=beats)
+    chosen_meter = Counter(zip(page_beats, page_beat_types)).most_common(1)[0][0] if page_beats else None
+    if beats_arg is None and chosen_meter:
+        time_beats, time_beat_type = float(chosen_meter[0]), int(chosen_meter[1])
+    elif beats_arg is None:
+        # No meter detected: keep the historical 4/4 default rather than guess.
+        time_beats, time_beat_type = 4.0, 4
+    else:
+        # Explicit numeric beat count. Beat type is unknown unless detected;
+        # default to quarter-note beat (the existing CLI contract).
+        time_beats = float(beats_arg)
+        time_beat_type = 4
+    chosen_key = int(Counter(page_keys).most_common(1)[0][0]) if str(fifths) == "auto" and page_keys else (0 if str(fifths) == "auto" else int(fifths))
+    score = Score(
+        parts=parts,
+        key_fifths=chosen_key,
+        time_beats=time_beats,
+        time_beat_type=time_beat_type,
+    )
     score, ink = apply_decisions(score, decisions or {}, ink_threshold)
     for candidate in ink["candidates"]:
         candidate["page"] = note_pages.get(candidate["id"], 1)
@@ -279,5 +319,8 @@ def recognise_document(
         "page_width": page_report[-1]["width"] if page_report else 1787,
         "page_height": page_report[-1]["height"] if page_report else 2230,
         "pencilled_candidates": len(ink["candidates"]),
+        "time_beats": time_beats,
+        "time_beat_type": time_beat_type,
+        "key_fifths": score.key_fifths,
     }
     return score, report

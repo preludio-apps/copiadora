@@ -15,6 +15,14 @@ class WholeDocumentTests(unittest.TestCase):
         self.assertGreaterEqual(report["notes"], 14)
         self.assertEqual(len(score.parts[0].measures), 4)
 
+    def test_digital_pdf_auto_meter_and_key(self):
+        pdf = ROOT / "tests" / "source-pdfs" / "gen_digital.pdf"
+        score, report = recognise_document(str(pdf), beats="auto", fifths="auto")
+        self.assertEqual((score.time_beats, score.time_beat_type), (4.0, 4))
+        self.assertEqual(score.key_fifths, 0)
+        self.assertEqual(report["time_beats"], 4.0)
+        self.assertEqual(report["time_beat_type"], 4)
+
 
 if __name__ == "__main__":
     unittest.main()

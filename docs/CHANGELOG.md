@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Auto meter/key: digital PDF conversion reads SMuFL time-signature glyphs and
+  key signatures; scan conversion reads detector `meterSig_*` and key classes.
+  `--beats`/`--key` accept `auto` (desktop default); explicit values still win.
+  MusicXML exports the detected beat type and review/fill logic uses quarter-note
+  measure capacity.
 - Packaging: ship only the engine's Python runtime closure, excluding HOMR
   (AGPL-3.0) and other development-only packages; bundle the Copista 2m models
   only; copy every bundled licence text and generate a versioned inventory.

@@ -89,8 +89,9 @@ def apply_decisions(
             filled = sum(note.quarters for note in measure.notes)
             # Removing a pencilled note can leave a hole. Fill it from the
             # meter and mark the rests as inferred, never as recognition.
-            if filled < score.time_beats - 1e-6:
-                remaining = score.time_beats - filled
+            expected = score.measure_quarters
+            if filled < expected - 1e-6:
+                remaining = expected - filled
                 whole = int(remaining)
                 for _ in range(whole):
                     measure.notes.append(Note("REST", 1.0, "quarter", inferred=True))
@@ -100,8 +101,8 @@ def apply_decisions(
                         fraction, "eighth"
                     )
                     measure.notes.append(Note("REST", fraction, fraction_type, inferred=True))
-                filled = score.time_beats
-            measure.complete = abs(filled - score.time_beats) < 1e-6
+                filled = expected
+            measure.complete = abs(filled - expected) < 1e-6
 
     counts: Dict[str, int] = {}
     for entry in report["candidates"]:

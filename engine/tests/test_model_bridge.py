@@ -46,6 +46,21 @@ class MappingTests(unittest.TestCase):
         self.assertTrue(all(value < threshold for value in values[:3]))
         self.assertTrue(all(value > threshold for value in values[3:]))
 
+    def test_infer_meter_from_detector_classes(self):
+        from copiadora.model_bridge import infer_meter
+
+        class D:
+            def __init__(self, cls, confidence=0.9):
+                self.cls = cls
+                self.confidence = confidence
+
+        self.assertEqual(
+            infer_meter([D("meterSig_3_4", 0.8), D("meterSig_3_4", 0.7), D("meterSig_4_4", 0.2)]),
+            (3, 4),
+        )
+        self.assertIsNone(infer_meter([D("note_1")]))
+        self.assertIsNone(infer_meter([]))
+
 
 @unittest.skipUnless(READY, "models or benchmark files not present")
 class ModelRecognitionTests(unittest.TestCase):

@@ -89,6 +89,6 @@ public final class ReviewModel: ObservableObject {
     @Published public var scorePath: String?
     @Published public var baseScorePath: String?
     @Published public var reviewPane: Int = 0
-    @Published public var beats: String = "4"
-    @Published public var keyFifths: String = "0"
+    @Published public var beats: String = "auto"
+    @Published public var keyFifths: String = "auto"
 }

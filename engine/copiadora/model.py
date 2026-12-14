@@ -54,3 +54,7 @@ class Score:
     time_beats: float = 4.0
     time_beat_type: int = 4
     parts: List[Part] = field(default_factory=list)
+
+    @property
+    def measure_quarters(self) -> float:
+        return float(self.time_beats) * 4.0 / float(self.time_beat_type)

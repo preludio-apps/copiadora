@@ -24,6 +24,7 @@ Repository: https://github.com/preludio-apps/copiadora
   user-installed Python.
 - **Transparent**: uncertain recognition is flagged, never silently corrected.
 - **Faithful**: written pitches and instrument transposition are preserved.
+- **Practical defaults**: meter and key are auto-detected when the score exposes them; you can override them.
 - **Musical, not just visual**: cue notes, grace notes, voices, ties and
   accidentals are interpreted in context.
 

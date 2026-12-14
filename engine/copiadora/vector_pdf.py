@@ -188,6 +188,9 @@ def _system_boundaries(system: List[Staff], curves) -> List[float]:
 
 
 SHARP, FLAT = 0xE262, 0xE260
+TIME_SIG_DIGITS = {0xE080 + i: str(i) for i in range(10)}
+TIME_SIG_COMMON = 0xE08A
+TIME_SIG_CUT = 0xE08B
 
 
 def detect_fifths(path: str, page: int = 0) -> int:
@@ -207,12 +210,55 @@ def detect_fifths(path: str, page: int = 0) -> int:
     return sharps - flats if sharps or flats else 0
 
 
-def score_from_pdf(path: str, beats: float = 4.0, fifths: Optional[int] = None) -> Score:
+def detect_meter(path: str, page: int = 0):
+    """Time signature (beats, beat_type) from the first system, or None.
+
+    Reads SMuFL time-signature digits. Common/cut time map to 4/4 and 2/2.
+    Returns None when no time signature glyphs are present so callers keep
+    their explicit value.
+    """
+    glyphs, curves = _glyphs_and_curves(path, page)
+    systems = _systems(_staves(curves))
+    if not systems:
+        return None
+    first = systems[0][0]
+    top_row = []
+    bottom_row = []
+    for code, x, y in glyphs:
+        if not (first.bottom - first.space <= y <= first.top + first.space):
+            continue
+        if x > first.x0 + 160:
+            continue
+        if code == TIME_SIG_COMMON:
+            return (4, 4)
+        if code == TIME_SIG_CUT:
+            return (2, 2)
+        if code in TIME_SIG_DIGITS:
+            # In this coordinate system larger y is higher on the page.
+            mid = (first.bottom + first.top) / 2.0
+            (top_row if y >= mid else bottom_row).append((x, TIME_SIG_DIGITS[code]))
+    if not top_row or not bottom_row:
+        return None
+    numerator = "".join(d for _, d in sorted(top_row))
+    denominator = "".join(d for _, d in sorted(bottom_row))
+    if not (numerator.isdigit() and denominator.isdigit()):
+        return None
+    beats, beat_type = int(numerator), int(denominator)
+    if beats <= 0 or beat_type not in {1, 2, 4, 8, 16, 32}:
+        return None
+    return (beats, beat_type)
+
+
+def score_from_pdf(path: str, beats: Optional[float] = None, fifths: Optional[int] = None) -> Score:
     """Read every digital page into one score; each staff position within a system is a part."""
     from .importing import page_count
 
     if fifths is None:
         fifths = detect_fifths(path)
+    meter = detect_meter(path)
+    if beats is None:
+        beats = float(meter[0]) if meter else 4.0
+    beat_type = meter[1] if meter else 4
     from collections import Counter
 
     pages = range(page_count(path))
@@ -232,7 +278,7 @@ def score_from_pdf(path: str, beats: float = 4.0, fifths: Optional[int] = None) 
     for part in parts:
         for number, measure in enumerate(part.measures, start=1):
             measure.number = number
-    return Score(parts=parts, key_fifths=fifths, time_beats=beats)
+    return Score(parts=parts, key_fifths=fifths, time_beats=beats, time_beat_type=beat_type)
 
 
 def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -> List[Part]:

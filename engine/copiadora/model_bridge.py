@@ -93,6 +93,28 @@ def infer_clef(detections: list) -> str:
     return "G"
 
 
+def infer_meter(detections: list):
+    """Infer (beats, beat_type) from detector meter-signature classes.
+
+    Returns None when no meter class is present, so the caller can keep the
+    user-provided or inferred fallback instead of guessing.
+    """
+    votes = {}
+    for item in detections:
+        cls = getattr(item, "cls", "")
+        if not cls.startswith("meterSig_") or cls == "meterSig_x":
+            continue
+        parts = cls[len("meterSig_"):].split("_")
+        if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
+            continue
+        meter = (int(parts[0]), int(parts[1]))
+        conf = float(getattr(item, "confidence", 1.0) or 0.0)
+        votes[meter] = votes.get(meter, 0.0) + max(conf, 0.01)
+    if not votes:
+        return None
+    return max(votes.items(), key=lambda item: item[1])[0]
+
+
 def to_detections(
     detections: list,
     staves: List[Staff],
@@ -237,9 +259,10 @@ def recognise_model(
     clef: str = "G",
     fifths: int = 0,
     include_rests: bool = False,
+    beats: float = 4.0,
 ) -> Score:
     """Build a score from ONNX detections using the same interpretation layer."""
     converted = to_detections(
         detections, staves, gray, clef, fifths, include_rests=include_rests
     )
-    return build_score(converted, staff_indices, part_names)
+    return build_score(converted, staff_indices, part_names, beats=beats)

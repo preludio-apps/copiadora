@@ -81,13 +81,14 @@ def _cmd_recognise(args: argparse.Namespace) -> int:
     indices = [int(value) for value in args.staves.split(",")] if args.staves else list(range(len(staves)))
     if any(index < 0 or index >= len(staves) for index in indices):
         raise SystemExit("stave index out of range; page has %d staves" % len(staves))
+    beats = 4.0 if str(args.beats) == "auto" else float(args.beats)
     if args.single:
         score = interpret.build_single_part_score(
-            detections, indices, "Part 1", beats=args.beats
+            detections, indices, "Part 1", beats=beats
         )
     else:
         score = interpret.build_score(
-            detections, indices, ["Part 1", "Part 2"], title=args.title, beats=args.beats
+            detections, indices, ["Part 1", "Part 2"], title=args.title, beats=beats
         )
     from .review import apply_decisions, load_decisions
 
@@ -146,6 +147,15 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
         if args.clef == "auto"
         else args.clef
     )
+    meter = model_bridge.infer_meter(detections)
+    beats_arg = None if str(args.beats) == "auto" else float(args.beats)
+    if beats_arg is None and meter:
+        time_beats, time_beat_type = float(meter[0]), int(meter[1])
+        capacity = time_beats * 4.0 / time_beat_type
+    elif beats_arg is None:
+        time_beats, time_beat_type, capacity = 4.0, 4, 4.0
+    else:
+        time_beats, time_beat_type, capacity = float(beats_arg), 4, float(beats_arg)
     if single:
         score = interpret.build_single_part_score(
             model_bridge.to_detections(
@@ -153,13 +163,15 @@ def _cmd_recognise_model(args: argparse.Namespace) -> int:
             ),
             indices,
             "Part 1",
-            beats=args.beats,
+            beats=capacity,
         )
     else:
         score = model_bridge.recognise_model(
             detections, staves, gray, indices, ["Part 1", "Part 2"],
-            clef=clef, fifths=key, include_rests=args.rests,
+            clef=clef, fifths=key, include_rests=args.rests, beats=capacity,
         )
+    score.time_beats = time_beats
+    score.time_beat_type = time_beat_type
     from .review import apply_decisions, load_decisions
 
     score, ink_report = apply_decisions(
@@ -552,7 +564,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     recognise.add_argument("--title", default="")
     recognise.add_argument("--single", action="store_true", help="build a one-part score")
-    recognise.add_argument("--beats", type=float, default=4.0, help="beats per measure")
+    recognise.add_argument("--beats", default="4", help="beats per measure, or auto")
     recognise.add_argument("--key", type=int, default=0, help="key signature fifths")
     recognise.add_argument("--decisions", help="JSON map of ink note id to decision")
     recognise.add_argument("--review-report", help="JSON path for pending ink candidates")
@@ -573,7 +585,7 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--title", default="")
     model_rec.add_argument("--single", action="store_true", help="build a one-part score")
     model_rec.add_argument("--auto-parts", action="store_true", help="use the first detected system")
-    model_rec.add_argument("--beats", type=float, default=4.0)
+    model_rec.add_argument("--beats", default="auto", help="beats per measure, or auto")
     model_rec.add_argument("--key", default="0", help="key fifths or auto")
     model_rec.add_argument(
         "--passage", "--x-range", dest="x_range",
@@ -621,8 +633,8 @@ def build_parser() -> argparse.ArgumentParser:
     convert = sub.add_parser("convert", help="recognise a whole PDF into one MusicXML")
     convert.add_argument("document")
     convert.add_argument("--out", required=True)
-    convert.add_argument("--beats", type=float, default=4.0)
-    convert.add_argument("--key", default="0")
+    convert.add_argument("--beats", default="auto", help="beats per measure, or auto")
+    convert.add_argument("--key", default="0", help="key fifths or auto")
     convert.add_argument("--clef", default="G", choices=["G", "F", "C", "auto"])
     convert.add_argument("--pages", help="e.g. 1-3 or 1,3")
     convert.add_argument("--decisions")

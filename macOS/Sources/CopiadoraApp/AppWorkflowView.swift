@@ -114,13 +114,13 @@ struct AppWorkflowView: View {
                     .foregroundColor(.secondary)
                 HStack(spacing: 8) {
                     Text("Beats per measure").font(.caption)
-                    TextField("4", text: $model.beats)
+                    TextField("auto/4", text: $model.beats)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 48)
+                        .frame(width: 56)
                     Text("Key fifths").font(.caption)
-                    TextField("0", text: $model.keyFifths)
+                    TextField("auto/0", text: $model.keyFifths)
                         .textFieldStyle(.roundedBorder)
-                        .frame(width: 48)
+                        .frame(width: 56)
                 }
                 HStack {
                     Button("Choose PDF") { model.isImporting = true }
@@ -253,8 +253,8 @@ struct AppWorkflowView: View {
 
         var args = [
             "-m", "copiadora.cli", "convert", pdf,
-            "--beats", model.beats.isEmpty ? "4" : model.beats,
-            "--key", model.keyFifths.isEmpty ? "0" : model.keyFifths,
+            "--beats", model.beats.isEmpty ? "auto" : model.beats,
+            "--key", model.keyFifths.isEmpty ? "auto" : model.keyFifths,
             "--out", output,
             "--review-report", report,
         ]
