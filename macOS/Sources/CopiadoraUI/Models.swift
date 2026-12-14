@@ -35,6 +35,30 @@ public struct InkReport: Codable {
     public let page_height: Double?
     public let staff_indices: [Int]?
     public let pages: [PageInfo]?
+    public let time_beats: Double?
+    public let time_beat_type: Int?
+    public let key_fifths: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case threshold, candidates, counts, source, page, page_width, page_height, staff_indices, pages
+        case time_beats, time_beat_type, key_fifths
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        threshold = try c.decode(Double.self, forKey: .threshold)
+        candidates = try c.decode([InkCandidate].self, forKey: .candidates)
+        counts = try c.decodeIfPresent([String: Int].self, forKey: .counts)
+        source = try c.decodeIfPresent(String.self, forKey: .source)
+        page = try c.decodeIfPresent(Int.self, forKey: .page)
+        page_width = try c.decodeIfPresent(Double.self, forKey: .page_width)
+        page_height = try c.decodeIfPresent(Double.self, forKey: .page_height)
+        staff_indices = try c.decodeIfPresent([Int].self, forKey: .staff_indices)
+        pages = try c.decodeIfPresent([PageInfo].self, forKey: .pages)
+        time_beats = try c.decodeIfPresent(Double.self, forKey: .time_beats)
+        time_beat_type = try c.decodeIfPresent(Int.self, forKey: .time_beat_type)
+        key_fifths = try c.decodeIfPresent(Int.self, forKey: .key_fifths)
+    }
 }
 
 public struct FlaggedMeasure: Codable, Identifiable, Hashable {
@@ -89,6 +113,6 @@ public final class ReviewModel: ObservableObject {
     @Published public var scorePath: String?
     @Published public var baseScorePath: String?
     @Published public var reviewPane: Int = 0
-    @Published public var beats: String = "auto"
-    @Published public var keyFifths: String = "auto"
+    @Published public var beats: String = "4"
+    @Published public var keyFifths: String = "0"
 }

@@ -253,8 +253,8 @@ struct AppWorkflowView: View {
 
         var args = [
             "-m", "copiadora.cli", "convert", pdf,
-            "--beats", model.beats.isEmpty ? "auto" : model.beats,
-            "--key", model.keyFifths.isEmpty ? "auto" : model.keyFifths,
+            "--beats", model.beats.isEmpty ? "4" : model.beats,
+            "--key", model.keyFifths.isEmpty ? "0" : model.keyFifths,
             "--out", output,
             "--review-report", report,
         ]
@@ -287,6 +287,12 @@ struct AppWorkflowView: View {
                 InkReport.self, from: Data(contentsOf: URL(fileURLWithPath: path))
             )
             model.report = report
+            if let beats = report.time_beats {
+                model.beats = beats.rounded() == beats ? String(Int(beats)) : String(beats)
+            }
+            if let fifths = report.key_fifths {
+                model.keyFifths = String(fifths)
+            }
             if resetDecisions {
                 for candidate in report.candidates {
                     model.decisions[candidate.id] = "pending"
@@ -295,9 +301,14 @@ struct AppWorkflowView: View {
             let pending = report.candidates.filter {
                 (model.decisions[$0.id] ?? $0.decision) == "pending"
             }.count
-            model.status = pending == 0
+            let base = pending == 0
                 ? "No handwritten notes to approve"
                 : "\(pending) handwritten note(s) need approval"
+            if report.time_beats != nil || report.key_fifths != nil {
+                model.status = base + " · meter/key: \(model.beats), \(model.keyFifths)"
+            } else {
+                model.status = base
+            }
         } catch {
             model.errorMessage = "Could not read the handwritten-ink report."
         }

@@ -4,7 +4,7 @@
 
 - Auto meter/key: digital PDF conversion reads SMuFL time-signature glyphs and
   key signatures; scan conversion reads detector `meterSig_*` and key classes.
-  `--beats`/`--key` accept `auto` (desktop default); explicit values still win.
+  `--beats`/`--key` accept `auto`; defaults remain `4`/`0` (opt-in). Explicit values still win.
   MusicXML exports the detected beat type and review/fill logic uses quarter-note
   measure capacity.
 - Packaging: ship only the engine's Python runtime closure, excluding HOMR

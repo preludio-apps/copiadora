@@ -585,7 +585,7 @@ def build_parser() -> argparse.ArgumentParser:
     model_rec.add_argument("--title", default="")
     model_rec.add_argument("--single", action="store_true", help="build a one-part score")
     model_rec.add_argument("--auto-parts", action="store_true", help="use the first detected system")
-    model_rec.add_argument("--beats", default="auto", help="beats per measure, or auto")
+    model_rec.add_argument("--beats", default="4", help="beats per measure, or auto")
     model_rec.add_argument("--key", default="0", help="key fifths or auto")
     model_rec.add_argument(
         "--passage", "--x-range", dest="x_range",
@@ -633,7 +633,7 @@ def build_parser() -> argparse.ArgumentParser:
     convert = sub.add_parser("convert", help="recognise a whole PDF into one MusicXML")
     convert.add_argument("document")
     convert.add_argument("--out", required=True)
-    convert.add_argument("--beats", default="auto", help="beats per measure, or auto")
+    convert.add_argument("--beats", default="4", help="beats per measure, or auto")
     convert.add_argument("--key", default="0", help="key fifths or auto")
     convert.add_argument("--clef", default="G", choices=["G", "F", "C", "auto"])
     convert.add_argument("--pages", help="e.g. 1-3 or 1,3")
