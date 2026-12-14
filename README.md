@@ -134,8 +134,16 @@ writes a review report and opens the SwiftUI panel. `recognise-model --json`
 emits a machine-readable summary.
 
 `scripts/package.sh [out.dmg]` builds an unsigned development DMG with the
-engine, models, notices and the review panel. `copiadora doctor` reports missing
-models or tools.
+engine, models, notices, the SwiftUI panel and a private CPython runtime. It
+bundles only what the engine imports: HOMR, RapidOCR and other development-only
+packages in the source venv are removed, so their licences stay separate. Every
+remaining distribution's licence text and a versioned inventory are written into
+the app. `copiadora doctor` reports missing models or tools.
+
+`scripts/verify-bundle.sh Copiadora.dmg` mounts a built image with a fake HOME
+and the system Python hidden, rejects HOMR/RapidOCR, imports the bundled
+libraries and converts a sample PDF. Set `COPIADORA_SMOKE_APP=1` to launch the
+GUI and wait for its recognised score.
 
 `copiadora prepare-control` engraves the control score with MuseScore and renders
 its PNG; run it before `copiadora benchmark --out docs/BENCHMARK_RESULTS.json`,

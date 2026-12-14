@@ -3,9 +3,11 @@
 Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** ·
 **Rejected** · **Incorporated**.
 
-> At the time of writing, **no third-party code, weights or datasets are
-> incorporated**. This register is deliberately conservative: being listed is
-> not clearance to distribute.
+> Copiadora itself is **GPL-3.0-only**. The app bundle ships the Copista 2m ONNX
+> detector, a private CPython runtime and the Python libraries Copiadora
+> imports. Every bundled component is listed below with its licence, and the
+> build copies its notices into `Copiadora.app/Contents/Resources/docs/third-party`.
+> HOMR, Audiveris and RapidOCR are **not bundled**.
 
 ## Recognition projects
 
@@ -32,24 +34,33 @@ Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** �
 - Repository: https://github.com/Audiveris/audiveris
 - Licence: AGPL-3.0
 - Status: **Reference only — not approved for incorporation.**
-- Use: study of established OMR methods.
+- Use: study of established OMR methods. Not installed and not bundled.
+
+### HOMR
+- Repository: https://github.com/liebharc/homr
+- Licence: AGPL-3.0
+- Status: **Rejected for bundling.**
+- The development venv happens to contain HOMR, but Copiadora does not import
+  it. `scripts/package.sh` keeps only the engine's runtime closure, so HOMR,
+  RapidOCR and the other development-only packages stay out of the DMG.
 
 ## Models
 
 ### Copista family (`copista-2m`, `copista-28m`, evidence model)
 - Publisher: KobiMusic
 - Licence: Apache-2.0 (per project/model documentation)
-- Status: **Under evaluation**
+- Status: **Approved for bundling** for the 2m conversion; the larger 28m and
+  evidence models are development-only and are not shipped.
 - Verify before use: exact files/versions, provenance, attribution, runtime
   compatibility, accuracy on Copiadora's benchmark.
 
 ### Copista ONNX conversions
 - Repository: https://huggingface.co/pauldubois98/musicocr-models
 - Licence: Apache-2.0; converted copies of KobiMusic's weights, with `NOTICE`.
-- Status: **Approved for development**. NOT approved for the final DMG until
-  notices and bundling terms have been rechecked.
-- Files in use: `copista-2m-trunk.onnx` (6.4 MB), `copista-2m-verifier.onnx`
-  (1.0 MB), `copista-evidence.onnx` (7.8 MB), `copista-meta.json`.
+- Status: **Approved for bundling.** Licence text and NOTICE ship in
+  `docs/third-party/` and are copied into the app bundle.
+- Files bundled: `copista-2m-trunk.onnx` (6.4 MB),
+  `copista-2m-verifier.onnx` (1.0 MB), `copista-meta.json`.
 - Weights are gitignored and downloaded during development. Licence text and
   NOTICE are committed in `docs/third-party/`.
 - Source: Copisteria at `c685f280914d91a694494588d9f6a376d7917eba`; ONNX export
@@ -63,19 +74,28 @@ Statuses: **Reference** (studied only) · **Under evaluation** · **Approved** �
 
 | Technology | Typical licence | Status |
 | --- | --- | --- |
-| ONNX Runtime | MIT | **Approved for development** — notices required if bundled |
+| CPython 3.12 standalone runtime | PSF-2.0 | **Bundled** — `python-runtime-PSF-LICENSE.txt` |
+| python-build-standalone | MPL-2.0 | **Bundled** — `python-build-standalone-MPL-2.0.txt` |
+| ONNX Runtime | MIT | **Bundled** — notice copied into the bundle |
 | Apple Core ML | Apple framework | Under evaluation |
-| NumPy | BSD-3-Clause | **Approved for development** — notices required if bundled |
-| Pillow | HPND | **Approved for development** — notices required if bundled |
-| pypdfium2 | Apache-2.0 / BSD components | **Approved for development** — notices required if bundled |
-| pdfminer.six | MIT | **Approved** — reads vector glyphs and lines from digital PDFs; pulls in `cryptography` (Apache-2.0 / BSD) and `charset-normalizer` (MIT), which add size to the bundle |
-| OpenCV | Apache-2.0 (4.5+) | **Approved for development** — notices required if bundled |
-| RapidOCR | Apache-2.0 | Under evaluation |
-| Tesseract | Apache-2.0 | Under evaluation |
+| NumPy | BSD-3-Clause | **Bundled** — notice copied into the bundle |
+| Pillow | MIT-CMU | **Bundled** — notice copied into the bundle |
+| pypdfium2 | Apache-2.0 / BSD components | **Bundled** — build and dependency licences copied |
+| pdfminer.six | MIT | **Bundled** — reads vector glyphs and lines from digital PDFs |
+| OpenCV (headless) | Apache-2.0 (4.5+) | **Bundled** — notice copied into the bundle |
+| flatbuffers | Apache-2.0 | **Bundled** — ONNX Runtime dependency |
+| protobuf | BSD-3-Clause | **Bundled** — ONNX Runtime dependency |
+| cffi | MIT-0 | **Bundled** — cryptography dependency |
+| cryptography | Apache-2.0 / BSD-3-Clause | **Bundled** — pdfminer.six dependency |
+| charset-normalizer | MIT | **Bundled** — pdfminer.six dependency |
+| packaging, typing_extensions | Apache-2.0/BSD, PSF-2.0 | **Bundled** — runtime dependencies |
+| RapidOCR | Apache-2.0 | **Not bundled** — development venv only |
+| Tesseract | Apache-2.0 | **Not bundled** |
 
-The first three are used by document import and staff-line detection only.
-"Approved for development" does not mean cleared for the final DMG: licence
-texts and notices must ship with the bundle.
+`scripts/package.sh` copies the installed distributions, prunes everything the
+engine does not import, and writes a versioned inventory plus each licence text
+into the app's `docs/third-party` directory. The runtime and libraries are
+private to Copiadora; nothing is installed system-wide.
 
 Verify the exact version and distribution method before use. Bundled runtimes
 and frameworks are recorded like any other dependency.

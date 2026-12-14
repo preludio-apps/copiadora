@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Packaging: ship only the engine's Python runtime closure, excluding HOMR
+  (AGPL-3.0) and other development-only packages; bundle the Copista 2m models
+  only; copy every bundled licence text and generate a versioned inventory.
+  Verified the app and engine run from the DMG with a fake HOME and system
+  Python hidden.
 - Desktop correction flow: measure-length flags, per-measure note listing and
   explicit pitch/length edits; finalise re-applies the saved decisions and
   corrections before export. Handwritten notes without a decision block export.
