@@ -100,6 +100,7 @@ def infer_meter(detections: list):
     user-provided or inferred fallback instead of guessing.
     """
     votes = {}
+    best_conf = {}
     for item in detections:
         cls = getattr(item, "cls", "")
         if not cls.startswith("meterSig_") or cls == "meterSig_x":
@@ -108,11 +109,21 @@ def infer_meter(detections: list):
         if len(parts) != 2 or not parts[0].isdigit() or not parts[1].isdigit():
             continue
         meter = (int(parts[0]), int(parts[1]))
-        conf = float(getattr(item, "confidence", 1.0) or 0.0)
+        conf = getattr(item, "confidence", None)
+        if conf is None:
+            conf = getattr(item, "conf", 0.0)
+        conf = float(conf or 0.0)
         votes[meter] = votes.get(meter, 0.0) + max(conf, 0.01)
+        best_conf[meter] = max(best_conf.get(meter, 0.0), conf)
     if not votes:
         return None
-    return max(votes.items(), key=lambda item: item[1])[0]
+    meter = max(votes.items(), key=lambda item: item[1])[0]
+    conf = best_conf.get(meter, 0.0)
+    # The scan detector commonly confuses 3/4 with 3/2 (similar glyphs).
+    # Keep 3/2 only when confidence is very high; otherwise prefer 3/4.
+    if meter == (3, 2) and conf < 0.95:
+        return (3, 4)
+    return meter
 
 
 def to_detections(

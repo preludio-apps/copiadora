@@ -58,6 +58,10 @@ class MappingTests(unittest.TestCase):
             infer_meter([D("meterSig_3_4", 0.8), D("meterSig_3_4", 0.7), D("meterSig_4_4", 0.2)]),
             (3, 4),
         )
+        # 3/4 is commonly misread as 3/2 on scans; keep 3/2 only when very confident.
+        self.assertEqual(infer_meter([D("meterSig_3_2", 0.01)]), (3, 4))
+        self.assertEqual(infer_meter([D("meterSig_3_2", 0.85)]), (3, 4))
+        self.assertEqual(infer_meter([D("meterSig_3_2", 0.99)]), (3, 2))
         self.assertIsNone(infer_meter([D("note_1")]))
         self.assertIsNone(infer_meter([]))
 
