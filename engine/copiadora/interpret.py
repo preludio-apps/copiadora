@@ -34,6 +34,8 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
         current = Measure(number=1)
         total = 0.0
         for note in ordered:
+            if note.pitch == "REST" and (note.quarters or 0.0) <= 1e-6:
+                continue
             total += note.quarters
             if total > capacity and current.notes:
                 current.complete = False
@@ -56,7 +58,16 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
         if measure.notes:
             filled = sum(note.quarters for note in measure.notes)
             rests = [note for note in measure.notes if note.pitch == "REST"]
-            if rests and filled < capacity:
+            unknown_rests = [r for r in rests if (r.quarters or 0.0) <= 1e-6]
+            if unknown_rests and filled < capacity:
+                each = (capacity - filled) / len(unknown_rests)
+                if each in _DURATION_TYPES:
+                    for rest in unknown_rests:
+                        rest.quarters = each
+                        rest.note_type = _DURATION_TYPES[each]
+                        rest.inferred = True
+                    filled = sum(note.quarters for note in measure.notes)
+            elif rests and filled < capacity:
                 each = (capacity - filled) / len(rests)
                 if each in _DURATION_TYPES:
                     for rest in rests:
@@ -64,7 +75,7 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                         rest.note_type = _DURATION_TYPES[each]
                         rest.inferred = True
                     filled = capacity
-            elif filled < capacity - 1e-6:
+            elif not rests and filled < capacity - 1e-6:
                 # No rest was detected: fill the deficit from the meter and
                 # mark every inserted rest as inferred.
                 remaining = capacity - filled
@@ -78,7 +89,11 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                     measure.notes.append(
                         Note("REST", fraction, _DURATION_TYPES[fraction], inferred=True)
                     )
-                filled = capacity
+                filled = sum(note.quarters for note in measure.notes)
+            # Drop any still-zero rests (unknown and unfillable) rather than emit invalid 0-length rests.
+            if any(note.pitch == "REST" and (note.quarters or 0.0) <= 1e-6 for note in measure.notes):
+                measure.notes = [n for n in measure.notes if not (n.pitch == "REST" and (n.quarters or 0.0) <= 1e-6)]
+                filled = sum(note.quarters for note in measure.notes)
             # A single unbeamed filled note that overshoots the meter by half a
             # beat is most likely a flagged eighth. This is an inference, and
             # is marked as such rather than silently treated as recognition.

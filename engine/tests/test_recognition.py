@@ -44,6 +44,17 @@ class MeasureTests(unittest.TestCase):
         measures = measures_from(notes, [])
         self.assertFalse(measures[0].complete)
 
+    def test_zero_length_rest_is_dropped_not_emitted(self):
+        notes = [
+            Note("REST", 0.0, "quarter", source_x=5),
+            Note("A4", 1.0, "quarter", source_x=10),
+            Note("B4", 1.0, "quarter", source_x=20),
+            Note("C5", 1.0, "quarter", source_x=30),
+        ]
+        measures = measures_from(notes, [50.0], beats=4.0)
+        self.assertEqual([n.quarters for n in measures[0].notes], [1.0, 1.0, 1.0, 1.0])
+        self.assertTrue(all(not (n.pitch == "REST" and n.quarters == 0.0) for n in measures[0].notes))
+
 
 @unittest.skipUnless(PDF.exists() and REFERENCE.exists(), "benchmark PDFs not present")
 class EndToEndTests(unittest.TestCase):
