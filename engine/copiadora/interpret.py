@@ -110,7 +110,37 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                 filled -= 0.5
             measure.complete = abs(filled - capacity) < 1e-6
             measures.append(measure)
-    return measures
+
+    # A measure made entirely of inferred rests immediately before a
+    # note-bearing measure is usually a spurious barline, not a real silent
+    # bar. Merge it into the following measure so the notes keep their true
+    # position. Leading rest runs are left alone: they are common lead-ins.
+    merged: List[Measure] = []
+    index = 0
+    while index < len(measures):
+        measure = measures[index]
+        if (
+            index + 1 < len(measures)
+            and all(
+                note.pitch == "REST"
+                and note.inferred
+                and not note.source_x
+                for note in measure.notes
+            )
+            and any(note.pitch != "REST" for note in measures[index + 1].notes)
+        ):
+            following = measures[index + 1]
+            following.notes = measure.notes + following.notes
+            filled = sum(note.quarters for note in following.notes)
+            following.complete = abs(filled - capacity) < 1e-6
+            merged.append(following)
+            index += 2
+        else:
+            merged.append(measure)
+            index += 1
+    for number, measure in enumerate(merged, start=1):
+        measure.number = number
+    return merged
 
 
 def build_score(

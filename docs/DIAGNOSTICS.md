@@ -186,6 +186,13 @@ Barline filtering also improved: the detector emits short, wide `barLine_single`
 marks that are beams/rests; requiring a barline to be tall and narrow removed
 false boundaries and produced the correct five measures.
 
+On scans, a measure containing only rests inferred from an empty barline span
+(no rest glyph was detected) and immediately followed by a note-bearing measure
+is merged into that following measure. This keeps notes in their true measure
+when a spurious boundary splits a rest lead-in; rests backed by a detected glyph
+are never merged. The merge is structural inference, not a correction of written
+pitch or duration.
+
 The remaining dotted-note discrepancy in that excerpt is **not** treated as an
 engine bug. The reference came from HOMR and is internally inconsistent (its
 durations do not sum to the 2/4 meter), and the dots visible in the image are

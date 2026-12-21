@@ -55,6 +55,35 @@ class MeasureTests(unittest.TestCase):
         self.assertEqual([n.quarters for n in measures[0].notes], [1.0, 1.0, 1.0, 1.0])
         self.assertTrue(all(not (n.pitch == "REST" and n.quarters == 0.0) for n in measures[0].notes))
 
+    def test_inferred_rest_bar_before_notes_is_merged(self):
+        notes = [
+            Note("REST", 0.0, "quarter"),
+            Note("A4", 1.0, "quarter", source_x=60),
+            Note("B4", 1.0, "quarter", source_x=80),
+            Note("C5", 1.0, "quarter", source_x=100),
+            Note("D5", 1.0, "quarter", source_x=120),
+        ]
+        measures = measures_from(notes, [-50.0, 50.0], beats=4.0)
+        self.assertEqual(len(measures), 1)
+        first = measures[0].notes
+        self.assertEqual(first[0].pitch, "REST")
+        self.assertTrue(first[0].inferred)
+        self.assertIsNone(first[0].source_x)
+        self.assertEqual([n.pitch for n in first[1:]], ["A4", "B4", "C5", "D5"])
+
+    def test_detected_rest_bar_before_notes_is_kept(self):
+        notes = [
+            Note("REST", 0.0, "quarter", source_x=10),
+            Note("A4", 1.0, "quarter", source_x=60),
+            Note("B4", 1.0, "quarter", source_x=80),
+            Note("C5", 1.0, "quarter", source_x=100),
+            Note("D5", 1.0, "quarter", source_x=120),
+        ]
+        measures = measures_from(notes, [-50.0, 50.0], beats=4.0)
+        self.assertEqual(len(measures), 2)
+        self.assertTrue(all(n.pitch == "REST" for n in measures[0].notes))
+        self.assertEqual([n.pitch for n in measures[1].notes], ["A4", "B4", "C5", "D5"])
+
 
 @unittest.skipUnless(PDF.exists() and REFERENCE.exists(), "benchmark PDFs not present")
 class EndToEndTests(unittest.TestCase):
