@@ -137,6 +137,7 @@ def to_detections(
     beam_min_fraction: float = 0.0,
     include_rests: bool = False,
     learned_durations: bool = False,
+    max_beam_level: int = 3,
 ) -> List[Detection]:
     """Convert detector records into per-staff ``Detection`` objects."""
     fills: Dict[int, float] = {id(item): note_fill(gray, item.xyxy) for item in detections}
@@ -226,8 +227,11 @@ def to_detections(
             for index, note in enumerate(notes):
                 level = levels.get(index, 0)
                 if note.filled and level:
-                    note.quarters = {1: 0.5, 2: 0.25, 3: 0.125}[level]
-                    note.note_type = {1: "eighth", 2: "16th", 3: "32nd"}[level]
+                    # On noisy full-page scans, extra horizontal bands inflate
+                    # the beam count; the caller caps the level for that path.
+                    capped = min(level, max_beam_level)
+                    note.quarters = {1: 0.5, 2: 0.25, 3: 0.125}[capped]
+                    note.note_type = {1: "eighth", 2: "16th", 3: "32nd"}[capped]
                 elif note.pitch != "REST" and items[index].attrs.get("dots") != "1":
                     learned = duration_for(gray, note.x, note.y, staff.spacing) if learned_durations else None
                     if learned_durations and learned is not None:

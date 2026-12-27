@@ -268,6 +268,7 @@ def recognise_document(
             include_rests=len(staves) > 1 or bool(clef_map),
             learned_durations=True,
             beam_min_fraction=SCAN_MIN_THICKNESS_FRACTION,
+            max_beam_level=1,
         )
         for detection in converted:
             for note in detection.notes:
