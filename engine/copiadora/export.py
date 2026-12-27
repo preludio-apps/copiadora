@@ -42,19 +42,16 @@ def to_musicxml(score: Score) -> str:
                 ET.SubElement(time, "beat-type").text = str(score.time_beat_type)
                 if part.staves > 1:
                     ET.SubElement(attributes, "staves").text = str(part.staves)
-                    clefs = part.clefs or {
-                        1: ("G", 2),
-                        2: ("F", 4),
-                    }
-                    for staff_no in range(1, part.staves + 1):
-                        sign, line = clefs.get(staff_no, ("G", 2))
-                        clef = ET.SubElement(attributes, "clef", number=str(staff_no))
-                        ET.SubElement(clef, "sign").text = sign
-                        ET.SubElement(clef, "line").text = str(line)
-                else:
+                defaults = {1: ("G", 2), 2: ("F", 4)}
+                for staff_no in range(1, part.staves + 1):
+                    sign, line, *rest = (part.clefs or defaults).get(staff_no, ("G", 2))
                     clef = ET.SubElement(attributes, "clef")
-                    ET.SubElement(clef, "sign").text = "G"
-                    ET.SubElement(clef, "line").text = "2"
+                    if part.staves > 1:
+                        clef.set("number", str(staff_no))
+                    ET.SubElement(clef, "sign").text = sign
+                    ET.SubElement(clef, "line").text = str(line)
+                    if rest and rest[0]:
+                        ET.SubElement(clef, "clef-octave-change").text = str(rest[0])
                 if part.transpose_fifths or part.transpose_octave:
                     transpose = ET.SubElement(attributes, "transpose")
                     ET.SubElement(transpose, "diatonic").text = "0"

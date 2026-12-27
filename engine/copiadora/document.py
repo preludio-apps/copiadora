@@ -180,7 +180,10 @@ def _merge_grand_staff(parts: List[Part], part_clefs: Dict[int, Counter]) -> Lis
         merged = Part(
             name="Piano",
             staves=2,
-            clefs={1: ("G", 2), 2: ("F", 4)},
+            clefs={
+                1: upper_part.clefs.get(1, ("G", 2)),
+                2: lower_part.clefs.get(1, ("F", 4)),
+            },
         )
         count = max(len(upper_part.measures), len(lower_part.measures))
         for number in range(1, count + 1):
@@ -260,6 +263,7 @@ def recognise_document(
 
     parts: List[Part] = []
     part_clefs: Dict[int, Counter] = {}
+    clef_octaves: Dict[int, Counter] = {}
     note_pages: dict = {}
     notes_per_part = 0
     page_report = []
@@ -324,6 +328,7 @@ def recognise_document(
                     continue
                 chosen_clef = scheme.get("clef", "G")
                 octave = scheme.get("octave", 0)
+                clef_octaves.setdefault(slot, Counter())[(chosen_clef, octave)] += 1
                 for note in converted[staff_index].notes:
                     if note.staff_position is None:
                         continue
@@ -372,6 +377,12 @@ def recognise_document(
         time_beats = float(beats_arg)
         time_beat_type = 4
     chosen_key = int(Counter(page_keys).most_common(1)[0][0]) if str(fifths) == "auto" and page_keys else (0 if str(fifths) == "auto" else int(fifths))
+    # Pitches carry the sounding octave; the clef has to say so (8va / 8vb).
+    lines = {"G": 2, "F": 4, "C": 3}
+    for slot, part in enumerate(parts):
+        if clef_octaves.get(slot):
+            sign, octave = clef_octaves[slot].most_common(1)[0][0]
+            part.clefs = {1: (sign, lines[sign], octave)}
     parts = _merge_grand_staff(parts, part_clefs)
     score = Score(
         parts=parts,
