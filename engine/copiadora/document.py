@@ -10,6 +10,7 @@ repeat expansion. Pages and systems are processed in order.
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections import Counter
 from typing import List, Optional, Tuple
 
@@ -80,6 +81,14 @@ def _system_measures(
 ) -> List[Tuple[int, Measure]]:
     """Measures from one system, tagged by part slot."""
     result = []
+    occupied = None
+    if len(system) > 1:
+        occupied = {
+            bisect_left(sorted(detections[index].barlines), note.x)
+            for index in system
+            if index < len(detections)
+            for note in detections[index].notes
+        }
     for slot, index in enumerate(system):
         if index >= len(detections):
             continue
@@ -103,7 +112,9 @@ def _system_measures(
             for note in detection.notes
         ]
         result.append(
-            (slot, measures_from(notes, detection.barlines, beats, enforce_meter=True))
+            (slot, measures_from(
+                notes, detection.barlines, beats, enforce_meter=True, occupied=occupied
+            ))
         )
     return result
 

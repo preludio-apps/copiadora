@@ -7,7 +7,7 @@ no barlines, the fallback fills measures up to the time signature — but that i
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Optional, Set
 
 from .model import Measure, Note, Part, Score
 from .symbols import Detection
@@ -23,11 +23,14 @@ _DURATION_TYPES = {
 
 
 def measures_from(
-    notes: List[Note], barlines: List[float], beats: float = 4.0, enforce_meter: bool = False
+    notes: List[Note], barlines: List[float], beats: float = 4.0, enforce_meter: bool = False,
+    occupied: Optional[Set[int]] = None,
 ) -> List[Measure]:
     """Group notes into measures by barline position (or by beat count).
 
-    ``beats`` is the measure capacity in quarter-note units.
+    ``beats`` is the measure capacity in quarter-note units. ``occupied`` lists
+    the barline segments (0-based) in which any staff of the system has notes;
+    those are kept even when this staff is silent, so parts stay in step.
     """
     capacity = float(beats)
     ordered = sorted(notes, key=lambda note: note.source_x or 0)
@@ -57,7 +60,7 @@ def measures_from(
             x = note.source_x or 0.0
             if left < x <= right or (index == 1 and x <= right):
                 measure.notes.append(note)
-        if measure.notes:
+        if measure.notes or (occupied is not None and index - 1 in occupied):
             filled = sum(note.quarters for note in measure.notes)
             rests = [note for note in measure.notes if note.pitch == "REST"]
             unknown_rests = [r for r in rests if (r.quarters or 0.0) <= 1e-6]
@@ -154,7 +157,8 @@ def measures_from(
     while index < len(measures):
         measure = measures[index]
         if (
-            index + 1 < len(measures)
+            occupied is None
+            and index + 1 < len(measures)
             and all(
                 note.pitch == "REST"
                 and note.inferred

@@ -62,12 +62,22 @@ def to_musicxml(score: Score) -> str:
                     ET.SubElement(
                         transpose, "octave-change"
                     ).text = str(part.transpose_octave)
+            staff, elapsed = None, 0
             for note in measure.notes:
+                # Each staff of a grand staff restarts at the barline, with its
+                # own voice numbers (staff 1: 1-4, staff 2: 5-8).
+                if part.staves > 1 and note.staff != staff:
+                    if elapsed:
+                        backup = ET.SubElement(measure_el, "backup")
+                        ET.SubElement(backup, "duration").text = str(elapsed)
+                    staff, elapsed = note.staff, 0
+                elapsed += int(round(note.quarters * 12))
+                voice = note.voice + 4 * (note.staff - 1) if part.staves > 1 else note.voice
                 note_el = ET.SubElement(measure_el, "note")
                 if note.pitch == "REST":
                     ET.SubElement(note_el, "rest")
                     ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
-                    ET.SubElement(note_el, "voice").text = str(note.voice)
+                    ET.SubElement(note_el, "voice").text = str(voice)
                     ET.SubElement(note_el, "type").text = note.note_type
                     if part.staves > 1:
                         ET.SubElement(note_el, "staff").text = str(note.staff)
@@ -83,7 +93,7 @@ def to_musicxml(score: Score) -> str:
                 digits = "".join(ch for ch in remainder if ch.isdigit())
                 ET.SubElement(pitch, "octave").text = digits or "4"
                 ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
-                ET.SubElement(note_el, "voice").text = str(note.voice)
+                ET.SubElement(note_el, "voice").text = str(voice)
                 ET.SubElement(note_el, "type").text = note.note_type
                 if note.dot:
                     ET.SubElement(note_el, "dot")
