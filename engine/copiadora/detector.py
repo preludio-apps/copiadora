@@ -128,8 +128,9 @@ class Detector:
         boxes, scores, classes, rows = [], [], [], []
         n_cls = len(self.classes)
         for i, (_, _, peak_score) in enumerate(peaks):
-            probs = self._softmax(cls[0, i, 1 : n_cls + 1])
-            best = int(np.argmax(probs))
+            # Channels 0..n-1 follow ``classes``; the last one is not a class.
+            probs = self._softmax(cls[0, i, : n_cls + 1])
+            best = int(np.argmax(probs[:n_cls]))
             score = peak_score * float(probs[best])
             if score <= conf:
                 continue

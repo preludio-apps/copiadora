@@ -10,8 +10,8 @@ class Item:
 
 class InferenceTests(unittest.TestCase):
     def test_key_from_signature_classes(self):
-        self.assertEqual(infer_key([Item("keySig_1f")]), 1)
-        self.assertEqual(infer_key([Item("keySig_1s")]), -1)
+        self.assertEqual(infer_key([Item("keySig_1s")]), 1)
+        self.assertEqual(infer_key([Item("keySig_1f")]), -1)
         self.assertEqual(infer_key([Item("keySig_0")]), 0)
         self.assertEqual(infer_key([Item("keySig_1s"), Item("keySig_1f")]), 0)
 

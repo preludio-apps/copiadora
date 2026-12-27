@@ -14,7 +14,7 @@
     },
     "ink": {},
     "staves": 8,
-    "detections": 201
+    "detections": 184
   },
   "jingle_bells": {
     "metrics": {
@@ -33,7 +33,7 @@
       "include": 2
     },
     "staves": 8,
-    "detections": 259
+    "detections": 190
   },
   "blue_danube": {
     "metrics": {
@@ -50,10 +50,10 @@
     },
     "ink": {
       "ignore": 4,
-      "pending": 4
+      "pending": 5
     },
     "staves": 9,
-    "detections": 448
+    "detections": 298
   },
   "control_engraved": {
     "metrics": {
@@ -70,7 +70,7 @@
     },
     "ink": {},
     "staves": 1,
-    "detections": 30
+    "detections": 29
   },
   "control_degraded": {
     "metrics": {
@@ -87,7 +87,7 @@
     },
     "ink": {},
     "staves": 1,
-    "detections": 30
+    "detections": 29
   },
   "quartet_full": {
     "metrics": {

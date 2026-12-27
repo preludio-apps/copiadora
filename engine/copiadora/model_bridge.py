@@ -59,9 +59,8 @@ def _otsu(values: List[float]) -> float:
 def infer_key(detections: list) -> int:
     """Infer key fifths from detector key-signature classes.
 
-    In the Copista taxonomy observed here ``keySig_1f`` is one sharp and
-    ``keySig_1s`` is one flat; the mapping covers up to seven. Returns 0 when
-    no confident signature is present.
+    ``keySig_2f`` is two flats and ``keySig_2s`` two sharps. Returns 0 when no
+    signature is present.
     """
     votes = []
     for item in detections:
@@ -73,9 +72,9 @@ def infer_key(detections: list) -> int:
             continue
         count = int(tail[0])
         if tail[1] == "f":
-            votes.append(count)
-        elif tail[1] == "s":
             votes.append(-count)
+        elif tail[1] == "s":
+            votes.append(count)
     if not votes:
         return 0
     return int(np.median(votes))
@@ -118,11 +117,6 @@ def infer_meter(detections: list):
     if not votes:
         return None
     meter = max(votes.items(), key=lambda item: item[1])[0]
-    conf = best_conf.get(meter, 0.0)
-    # The scan detector commonly confuses 3/4 with 3/2 (similar glyphs).
-    # Keep 3/2 only when confidence is very high; otherwise prefer 3/4.
-    if meter == (3, 2) and conf < 0.95:
-        return (3, 4)
     return meter
 
 
