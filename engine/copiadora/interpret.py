@@ -22,6 +22,20 @@ _DURATION_TYPES = {
 }
 
 
+def _restore_chords(measure: Measure, ordered: List[Note]) -> None:
+    """Put chord members back after their first note, sharing its duration."""
+    result: List[Note] = []
+    for note in measure.notes:
+        result.append(note)
+        if note.source_x is None:
+            continue
+        for member in ordered:
+            if member.chord and (member.source_x, member.staff) == (note.source_x, note.staff):
+                member.quarters, member.note_type = note.quarters, note.note_type
+                result.append(member)
+    measure.notes = result
+
+
 def measures_from(
     notes: List[Note], barlines: List[float], beats: float = 4.0, enforce_meter: bool = False,
     occupied: Optional[Set[int]] = None,
@@ -57,6 +71,8 @@ def measures_from(
     for index, (left, right) in enumerate(zip(boundaries, boundaries[1:]), start=1):
         measure = Measure(number=index)
         for note in ordered:
+            if note.chord:
+                continue  # takes no time of its own; put back below
             x = note.source_x or 0.0
             if left < x <= right or (index == 1 and x <= right):
                 measure.notes.append(note)
@@ -146,6 +162,7 @@ def measures_from(
                     note.inferred = True
 
             measure.complete = abs(filled - capacity) < 1e-6
+            _restore_chords(measure, ordered)
             measures.append(measure)
 
     # A measure made entirely of inferred rests immediately before a

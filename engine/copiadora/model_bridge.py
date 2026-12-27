@@ -40,6 +40,9 @@ def _attach_accidentals(detections: list, notes: list, spacing: float) -> None:
         if item.cls not in ACCIDENTALS:
             continue
         x1, y1, x2, y2 = item.xyxy
+        # A rolled-chord sign reads as a very tall sharp.
+        if y2 - y1 > spacing * 3.5:
+            continue
         # A flat's bowl, not the middle of its box, sits on the note's pitch.
         anchor = y1 + (y2 - y1) * (0.7 if item.cls == "accid_flat" else 0.5)
         near = [
@@ -51,6 +54,51 @@ def _attach_accidentals(detections: list, notes: list, spacing: float) -> None:
         ]
         if near:
             min(near, key=lambda note: note.x).accidental = ACCIDENTALS[item.cls]
+
+
+def _has_dot(detections: list, box: list, spacing: float) -> bool:
+    """A separately detected augmentation dot just right of a notehead."""
+    right, middle = box[2], (box[1] + box[3]) / 2.0
+    return any(
+        item.cls == "dots_1"
+        and 0 <= (item.xyxy[0] + item.xyxy[2]) / 2.0 - right <= spacing * 1.5
+        and abs((item.xyxy[1] + item.xyxy[3]) / 2.0 - middle) <= spacing * 0.6
+        for item in detections
+    )
+
+
+def _mark_chords(notes: list, spacing: float) -> list:
+    """Join noteheads stacked on one onset; members follow their first note."""
+    ordered: list = []
+    heads: list = []
+    for note in sorted(notes, key=lambda n: (n.x, -n.y)):
+        head = None
+        if note.pitch != "REST" and note.staff_position is not None:
+            for candidate, members in heads:
+                if candidate.quarters != note.quarters:
+                    continue
+                dx = abs(note.x - candidate.x)
+                # Notes a second apart sit on opposite sides of the stem.
+                second = any(
+                    abs(note.staff_position - m.staff_position) == 1 for m in members
+                )
+                if dx <= spacing * (1.4 if second else 0.6):
+                    head = (candidate, members)
+                    break
+        if head:
+            note.chord, note.x = True, head[0].x
+            head[1].append(note)
+        else:
+            heads.append((note, [note]))
+    for _, members in heads:
+        # Preserve each head's own ink confidence so pencilled additions to a
+        # printed chord keep their own approval candidate and decision id.
+        # MusicXML convention (and MuseScore's): lowest note first.
+        members.sort(key=lambda member: -member.y)
+        for index, member in enumerate(members):
+            member.chord = index > 0
+        ordered.extend(members)
+    return ordered
 
 
 def note_fill(gray: np.ndarray, box: List[float]) -> float:
@@ -268,7 +316,10 @@ def to_detections(
                     if learned_durations and learned is not None:
                         note.quarters = learned
                         note.note_type = TYPE_OF[learned]
-                if items[index].attrs.get("dots") == "1":
+                if items[index].attrs.get("dots") == "1" or (
+                    note.pitch != "REST"
+                    and _has_dot(detections, items[index].xyxy, staff.spacing)
+                ):
                     note.quarters *= 1.5
                     note.dot = True
 
@@ -285,6 +336,8 @@ def to_detections(
                 if note.pitch != "REST" and width > 0 and width < typical * 0.75:
                     note.cue = True
                     note.cue_confidence = float(1.0 - width / typical)
+
+        notes[:] = _mark_chords(notes, staff.spacing)
 
         bars.sort()
         unique: List[float] = []

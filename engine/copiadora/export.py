@@ -68,9 +68,12 @@ def to_musicxml(score: Score) -> str:
                         backup = ET.SubElement(measure_el, "backup")
                         ET.SubElement(backup, "duration").text = str(elapsed)
                     staff, elapsed = note.staff, 0
-                elapsed += int(round(note.quarters * 12))
+                if not note.chord:
+                    elapsed += int(round(note.quarters * 12))
                 voice = note.voice + 4 * (note.staff - 1) if part.staves > 1 else note.voice
                 note_el = ET.SubElement(measure_el, "note")
+                if note.chord:
+                    ET.SubElement(note_el, "chord")
                 if note.pitch == "REST":
                     ET.SubElement(note_el, "rest")
                     ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))

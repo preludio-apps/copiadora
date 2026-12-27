@@ -40,6 +40,7 @@ class Note:
     source_box: Optional[List[float]] = None
     staff_position: Optional[int] = None
     accidental: Optional[str] = None  # "#", "b" or "" (natural) when printed
+    chord: bool = False  # shares the onset of the note before it
 
 
 @dataclass

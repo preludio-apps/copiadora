@@ -126,6 +126,7 @@ def _system_measures(
                 cue_confidence=getattr(note, "cue_confidence", 0.0),
                 page=page,
                 inferred=getattr(note, "inferred", False),
+                chord=note.chord,
             )
             for note in detection.notes
         ]

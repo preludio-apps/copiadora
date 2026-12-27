@@ -31,6 +31,7 @@ class Note:
     page: int = 1
     inferred: bool = False
     staff: int = 1
+    chord: bool = False  # shares the onset of the note before it
 
 
 @dataclass
