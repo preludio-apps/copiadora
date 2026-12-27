@@ -1,12 +1,8 @@
 """Bridge model detections into Copiadora's internal score model.
 
-The ONNX detector supplies *where* notes are and their staff position. Durations
-come from a locally calibrated filled/open test on each detected notehead; the
-detector's own duration class is deliberately not trusted, because the evidence
-model that resolves it has not been ported yet.
-
-Beams and flags are not decoded, so filled notes are assumed to be quarters.
-That limitation is explicit in the output and in `docs/DIAGNOSTICS.md`.
+The ONNX detector supplies where notes are, their staff position and their
+note value. The image-based fill, beam and learned-duration tests are used only
+for note classes without a known value.
 """
 
 from __future__ import annotations
@@ -22,6 +18,17 @@ from .interpret import build_score
 from .layout import Staff
 from .model import Score
 from .symbols import Detection, Note, pitch_from_position
+
+
+# Note value the detector reports. Other note classes fall back to the image tests.
+CLASS_QUARTERS = {
+    "note_whole": (4.0, "whole"),
+    "note_half": (2.0, "half"),
+    "note_quarter": (1.0, "quarter"),
+    "note_eighth": (0.5, "eighth"),
+    "note_16th": (0.25, "16th"),
+    "note_32nd": (0.125, "32nd"),
+}
 
 
 def note_fill(gray: np.ndarray, box: List[float]) -> float:
@@ -170,6 +177,7 @@ def to_detections(
                     quarters, note_type = 4.0, "whole"
                 else:
                     quarters, note_type = 2.0, "half"
+                quarters, note_type = CLASS_QUARTERS.get(item.cls, (quarters, note_type))
                 notes.append(
                     Note(
                         x=cx,
@@ -223,14 +231,15 @@ def to_detections(
                 note_indices[index]: level for index, level in detected.items()
             }
             for index, note in enumerate(notes):
-                level = levels.get(index, 0)
+                known = items[index].cls in CLASS_QUARTERS
+                level = 0 if known else levels.get(index, 0)
                 if note.filled and level:
                     # On noisy full-page scans, extra horizontal bands inflate
                     # the beam count; the caller caps the level for that path.
                     capped = min(level, max_beam_level)
                     note.quarters = {1: 0.5, 2: 0.25, 3: 0.125}[capped]
                     note.note_type = {1: "eighth", 2: "16th", 3: "32nd"}[capped]
-                elif note.pitch != "REST" and items[index].attrs.get("dots") != "1":
+                elif not known and note.pitch != "REST" and items[index].attrs.get("dots") != "1":
                     learned = duration_for(gray, note.x, note.y, staff.spacing) if learned_durations else None
                     if learned_durations and learned is not None:
                         note.quarters = learned
