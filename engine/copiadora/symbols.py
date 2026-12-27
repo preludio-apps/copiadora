@@ -39,6 +39,7 @@ class Note:
     dot: bool = False
     source_box: Optional[List[float]] = None
     staff_position: Optional[int] = None
+    accidental: Optional[str] = None  # "#", "b" or "" (natural) when printed
 
 
 @dataclass

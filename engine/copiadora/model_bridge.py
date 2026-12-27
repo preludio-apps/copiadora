@@ -31,6 +31,28 @@ CLASS_QUARTERS = {
 }
 
 
+ACCIDENTALS = {"accid_sharp": "#", "accid_flat": "b", "accid_natural": ""}
+
+
+def _attach_accidentals(detections: list, notes: list, spacing: float) -> None:
+    """Give each printed accidental to the nearest note just right of it."""
+    for item in detections:
+        if item.cls not in ACCIDENTALS:
+            continue
+        x1, y1, x2, y2 = item.xyxy
+        # A flat's bowl, not the middle of its box, sits on the note's pitch.
+        anchor = y1 + (y2 - y1) * (0.7 if item.cls == "accid_flat" else 0.5)
+        near = [
+            note
+            for note in notes
+            if note.pitch != "REST"
+            and abs(note.y - anchor) <= spacing * 0.4
+            and 0 < note.x - x2 <= spacing * 2
+        ]
+        if near:
+            min(near, key=lambda note: note.x).accidental = ACCIDENTALS[item.cls]
+
+
 def note_fill(gray: np.ndarray, box: List[float]) -> float:
     """Dark fraction inside a detected notehead box, ignoring its border."""
     x1, y1, x2, y2 = [int(round(value)) for value in box]
@@ -223,6 +245,8 @@ def to_detections(
                 width = item.xyxy[2] - item.xyxy[0]
                 if height >= staff.spacing * 3.5 and width <= staff.spacing * 1.2:
                     bars.append(cx)
+
+        _attach_accidentals(detections, notes, staff.spacing)
 
         if use_beams:
             note_indices = [i for i, note in enumerate(notes) if note.pitch != "REST"]

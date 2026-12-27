@@ -77,6 +77,23 @@ def _consensus_barlines(converted, system, staves):
     return kept
 
 
+def _apply_accidentals(notes, barlines) -> None:
+    """Carry each printed accidental to the end of its bar, same line or space."""
+    bars = sorted(barlines)
+    current, active = None, {}
+    for note in sorted(notes, key=lambda n: n.x):
+        if note.pitch == "REST" or note.staff_position is None:
+            continue
+        segment = bisect_left(bars, note.x)
+        if segment != current:
+            current, active = segment, {}
+        if note.accidental is not None:
+            active[note.staff_position] = note.accidental
+        if note.staff_position in active:
+            octave = "".join(ch for ch in note.pitch[1:] if ch.isdigit())
+            note.pitch = note.pitch[0] + active[note.staff_position] + octave
+
+
 def _system_measures(
     detections: List[Detection], staves: List[Staff], system: List[int], beats: float, page: int
 ) -> List[Tuple[int, Measure]]:
@@ -324,6 +341,8 @@ def recognise_document(
                         )
                     note.pitch = pitch
                     part_clefs.setdefault(slot, Counter())[chosen_clef] += 1
+            for staff_index in system:
+                _apply_accidentals(converted[staff_index].notes, converted[staff_index].barlines)
             for slot, measures in _system_measures(converted, staves, system, selected_beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))
