@@ -146,17 +146,17 @@
   "quartet_scan": {
     "metrics": {
       "slots": 801,
-      "pitch_accuracy": 0.8626716604244694,
-      "duration_accuracy": 0.83645443196005,
-      "note_accuracy": 0.8252184769038702,
-      "missing": 74,
+      "pitch_accuracy": 0.9900124843945068,
+      "duration_accuracy": 0.9450686641697877,
+      "note_accuracy": 0.9450686641697877,
+      "missing": 4,
       "extra": 0,
       "measures_reference": 348,
       "measures_result": 348,
       "measures_matched": 348,
       "measure_length_accuracy": 1.0,
-      "aligned_note_accuracy": 0.7240948813982522,
-      "aligned_pitch_accuracy": 0.8139825218476904
+      "aligned_note_accuracy": 0.9225967540574282,
+      "aligned_pitch_accuracy": 0.9950062421972534
     },
     "pages": 6,
     "parts": 4
@@ -182,17 +182,17 @@
   "gen_scan": {
     "metrics": {
       "slots": 28,
-      "pitch_accuracy": 0.7857142857142857,
-      "duration_accuracy": 0.8214285714285714,
-      "note_accuracy": 0.7857142857142857,
-      "missing": 3,
+      "pitch_accuracy": 0.8214285714285714,
+      "duration_accuracy": 0.8571428571428571,
+      "note_accuracy": 0.8214285714285714,
+      "missing": 2,
       "extra": 0,
       "measures_reference": 8,
       "measures_result": 8,
       "measures_matched": 8,
       "measure_length_accuracy": 1.0,
-      "aligned_note_accuracy": 0.8928571428571429,
-      "aligned_pitch_accuracy": 0.8928571428571429
+      "aligned_note_accuracy": 0.9285714285714286,
+      "aligned_pitch_accuracy": 0.9285714285714286
     },
     "pages": 1,
     "parts": 1

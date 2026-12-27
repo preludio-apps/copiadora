@@ -17,7 +17,7 @@ import numpy as np
 
 from .beams import beam_levels
 from .duration_model import TYPE_OF, duration_for
-from .ink import pencil_confidence
+from .ink import is_solid_print, pencil_confidence
 from .interpret import build_score
 from .layout import Staff
 from .model import Score
@@ -186,7 +186,11 @@ def to_detections(
                         filled=filled,
                         has_stem=stem != "<na>",
                         confidence=float(item.conf),
-                        pencil_confidence=pencil_confidence(gray, item.xyxy),
+                        pencil_confidence=(
+                            0.0
+                            if not filled and is_solid_print(gray, item.xyxy)
+                            else pencil_confidence(gray, item.xyxy)
+                        ),
                         source_box=[float(value) for value in item.xyxy],
                         staff_position=int(position),
                     )

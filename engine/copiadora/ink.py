@@ -51,3 +51,23 @@ def pencil_confidence(gray: np.ndarray, box: List[float], ring: int = 6) -> floa
     if ink < MIN_INK:
         return 0.0
     return grey / ink
+
+
+BLACK_DROP = 150
+BLACK_FRACTION = 0.3
+
+
+def is_solid_print(gray: np.ndarray, box: List[float], ring: int = 10) -> bool:
+    """True when much of the box is near-black against the paper around it.
+
+    A thin hollow notehead is mostly anti-aliased edge, so the grey fraction
+    alone mistakes it for pencil. A staff line crossing a faint mark covers
+    less than ``BLACK_FRACTION`` of the box, so it does not qualify.
+    """
+    x1, y1, x2, y2 = [max(0, int(round(value))) for value in box]
+    crop = gray[y1:y2, x1:x2]
+    if crop.size == 0:
+        return False
+    around = gray[max(0, y1 - ring) : y2 + ring, max(0, x1 - ring) : x2 + ring]
+    paper = float(np.percentile(around, 90))
+    return float((crop < paper - BLACK_DROP).mean()) >= BLACK_FRACTION
