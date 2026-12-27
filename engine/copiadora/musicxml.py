@@ -117,44 +117,38 @@ def parse(path: str) -> Score:
                 if beats is not None:
                     expected_beats = beats
 
-            cursors: Dict[int, float] = {}
-            for note in measure_el.findall("note"):
-                if note.find("chord") is not None:
-                    continue  # additional pitch of a chord; shares the onset
-                duration = float(note.findtext("duration", "0")) / divisions
-                if note.find("grace") is not None:
-                    duration = 0.0
-                voice = note.findtext("voice", "1")
-                staff = int(note.findtext("staff", "1"))
-                dots = len(note.findall("dot"))
-                cue = note.find("cue") is not None
+            # MusicXML has one time cursor per measure: notes and <forward>
+            # advance it, <backup> rewinds it. The measure's length is the
+            # furthest point it reaches, so document order matters.
+            position = beats_in_measure = 0.0
+            for note in measure_el:
+                if note.tag in ("backup", "forward"):
+                    step = float(note.findtext("duration", "0")) / divisions
+                    position += -step if note.tag == "backup" else step
+                    beats_in_measure = max(beats_in_measure, position)
+                    continue
+                if note.tag != "note" or note.find("chord") is not None:
+                    continue  # a chord pitch shares the previous onset
                 grace = note.find("grace") is not None
+                duration = 0.0 if grace else float(note.findtext("duration", "0")) / divisions
                 part.events.append(
                     Event(
                         part=part.id,
                         measure=number,
-                        voice=voice,
-                        staff=staff,
+                        voice=note.findtext("voice", "1"),
+                        staff=int(note.findtext("staff", "1")),
                         pitch=_pitch_string(note),
                         quarters=duration,
                         note_type=note.findtext("type"),
-                        dots=dots,
-                        cue=cue,
+                        dots=len(note.findall("dot")),
+                        cue=note.find("cue") is not None,
                         grace=grace,
                         chord=False,
                     )
                 )
-                cursors[staff] = cursors.get(staff, 0.0) + duration
+                position += duration
+                beats_in_measure = max(beats_in_measure, position)
 
-            last_staff = max(cursors, key=cursors.get) if cursors else 1
-            for backup in measure_el.findall("backup"):
-                cursors[last_staff] = cursors.get(last_staff, 0.0) - float(backup.findtext("duration", "0")) / divisions
-            for forward in measure_el.findall("forward"):
-                cursors[last_staff] = cursors.get(last_staff, 0.0) + float(forward.findtext("duration", "0")) / divisions
-
-            # In a multi-staff part (e.g. piano grand staff), each staff is
-            # read in parallel; the measure length is the longest staff.
-            beats_in_measure = max(cursors.values()) if cursors else 0.0
             part.measures.append(
                 Measure(number=number, beats=beats_in_measure, expected_beats=expected_beats)
             )
