@@ -58,6 +58,49 @@ class CompareTests(unittest.TestCase):
         self.assertEqual(report["slots"], 3)
         self.assertLess(report["pitch_accuracy"], 1.0)
 
+    def test_zero_based_reference_measure_numbering_is_normalised(self):
+        ref = _score([_event(0, "G4"), _event(1, "A4")])
+        result = _score([_event(1, "G4"), _event(2, "A4")])
+        report = compare(ref, result).to_dict()["summary"]
+        self.assertEqual(report["pitch_accuracy"], 1.0)
+        self.assertEqual(report["duration_accuracy"], 1.0)
+        self.assertEqual(report["measure_length_accuracy"], 1.0)
+
+    def test_multi_staff_measure_length_uses_longest_staff(self):
+        from copiadora.export import to_musicxml
+        from copiadora.model import Measure as ModelMeasure, Note, Part as ModelPart, Score as ModelScore
+
+        part = ModelPart(name="Piano", staves=2, clefs={1: ("G", 2), 2: ("F", 4)})
+        m = ModelMeasure(number=1)
+        m.notes = [
+            Note("G4", 2.0, "half", staff=1),
+            Note("D4", 0.5, "eighth", staff=1),
+            Note("D4", 0.5, "eighth", staff=1),
+            Note("G2", 0.5, "eighth", staff=2),
+            Note("D3", 0.5, "eighth", staff=2),
+            Note("B3", 1.0, "quarter", staff=2),
+            Note("G3", 1.0, "quarter", staff=2),
+        ]
+        part.measures.append(m)
+        score = ModelScore(parts=[part], time_beats=3.0)
+        xml = to_musicxml(score)
+        self.assertIn("<staves>2</staves>", xml)
+        self.assertIn('<clef number="2">', xml)
+        parsed = parse_xml_str(xml)
+        self.assertEqual(parsed.parts[0].measures[0].beats, 3.0)
+        self.assertEqual({e.staff for e in parsed.parts[0].events}, {1, 2})
+
+
+def parse_xml_str(xml: str):
+    import tempfile
+    from pathlib import Path
+    from copiadora.musicxml import parse
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "score.musicxml"
+        path.write_text(xml, encoding="utf-8")
+        return parse(str(path))
+
     def test_duration_error_is_counted(self):
         ref = _score([_event(1, "G4", 1.0)])
         result = _score([_event(1, "G4", 2.0)])

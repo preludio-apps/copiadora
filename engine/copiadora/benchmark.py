@@ -152,7 +152,13 @@ def _same_duration(a: Event, b: Event) -> bool:
 
 
 def compare(expected: Score, actual: Score) -> Report:
-    """Compare an engine result (``actual``) against a reference (``expected``)."""
+    """Compare an engine result (``actual``) against a reference (``expected``).
+
+    Measure numbering is a convention (some MusicXML references start at 0,
+    others at 1). A small uniform offset per part is normalised before
+    positional scoring so a numbering difference is not mistaken for an
+    alignment error in the recognition itself.
+    """
     report = Report()
 
     actual_by_id = {part.id: part for part in actual.parts}
@@ -160,45 +166,20 @@ def compare(expected: Score, actual: Score) -> Report:
         act_part = actual_by_id.get(ref_part.id)
         if act_part is None:
             act_part = actual.parts[index] if index < len(actual.parts) else None
-        part_report = PartReport(part=ref_part.id, name=ref_part.name)
-
+        best_offset, best_score = 0, -1
         if act_part is not None:
-            ref_groups = _group(ref_part.events)
-            act_groups = _group(act_part.events)
-            for key, ref_events in ref_groups.items():
-                act_events = act_groups.get(key, [])
-                part_report.slots += len(ref_events)
-                part_report.cue_expected += sum(1 for e in ref_events if e.cue)
-                part_report.cue_detected += sum(1 for e in act_events if e.cue)
-                part_report.missing += max(0, len(ref_events) - len(act_events))
-                part_report.extra += max(0, len(act_events) - len(ref_events))
-                for ref_event, act_event in zip(ref_events, act_events):
-                    if _same_pitch(ref_event, act_event):
-                        part_report.pitch_ok += 1
-                    if _same_duration(ref_event, act_event):
-                        part_report.duration_ok += 1
-                    if _same_pitch(ref_event, act_event) and _same_duration(ref_event, act_event):
-                        part_report.both_ok += 1
-        else:
-            part_report.slots = len(ref_part.events)
-            part_report.missing = len(ref_part.events)
-
+            for offset in (-2, -1, 0, 1, 2):
+                shifted = _shift_measures(act_part, offset)
+                score = _compare_part(ref_part, shifted)[3]
+                if score > best_score:
+                    best_score, best_offset = score, offset
+            if best_offset:
+                act_part = _shift_measures(act_part, best_offset)
+        part_report, length_ok, length_matched, _ = _compare_part(ref_part, act_part)
         report.parts.append(part_report)
-
-        ref_numbers = {m.number: m for m in ref_part.measures}
-        act_numbers = {m.number: m for m in act_part.measures} if act_part else {}
-        for number, ref_measure in ref_numbers.items():
-            report.measures_reference += 1
-            act_measure = act_numbers.get(number)
-            if act_measure is None:
-                continue
-            report.measures_matched += 1
-            required = ref_measure.expected_beats
-            if required is None:
-                continue
-            if abs(act_measure.beats - required) < 1e-6:
-                report.measures_length_ok += 1
-
+        report.measures_reference += len(ref_part.measures)
+        report.measures_matched += length_matched
+        report.measures_length_ok += length_ok
         if act_part is not None:
             report.measures_result += len(act_part.measures)
 
@@ -206,6 +187,54 @@ def compare(expected: Score, actual: Score) -> Report:
         report.measures_result = sum(len(p.measures) for p in actual.parts)
 
     return report
+
+
+def _shift_measures(part: Part, offset: int) -> Part:
+    from dataclasses import replace
+
+    events = [replace(e, measure=e.measure + offset) for e in part.events]
+    measures = [replace(m, number=m.number + offset) for m in part.measures]
+    return replace(part, events=events, measures=measures)
+
+
+def _compare_part(ref_part: Part, act_part: Optional[Part]):
+    """Return (PartReport, measures_length_ok, measures_matched) for one part."""
+    part_report = PartReport(part=ref_part.id, name=ref_part.name)
+    length_ok, length_matched = 0, 0
+    if act_part is not None:
+        ref_groups = _group(ref_part.events)
+        act_groups = _group(act_part.events)
+        for key, ref_events in ref_groups.items():
+            act_events = act_groups.get(key, [])
+            part_report.slots += len(ref_events)
+            part_report.cue_expected += sum(1 for e in ref_events if e.cue)
+            part_report.cue_detected += sum(1 for e in act_events if e.cue)
+            part_report.missing += max(0, len(ref_events) - len(act_events))
+            part_report.extra += max(0, len(act_events) - len(ref_events))
+            for ref_event, act_event in zip(ref_events, act_events):
+                if _same_pitch(ref_event, act_event):
+                    part_report.pitch_ok += 1
+                if _same_duration(ref_event, act_event):
+                    part_report.duration_ok += 1
+                if _same_pitch(ref_event, act_event) and _same_duration(ref_event, act_event):
+                    part_report.both_ok += 1
+        act_numbers = {m.number: m for m in act_part.measures}
+        for ref_measure in ref_part.measures:
+            act_measure = act_numbers.get(ref_measure.number)
+            if act_measure is None:
+                continue
+            length_matched += 1
+            required = ref_measure.expected_beats
+            if required is None:
+                continue
+            if abs(act_measure.beats - required) < 1e-6:
+                length_ok += 1
+    else:
+        part_report.slots = len(ref_part.events)
+        part_report.missing = len(ref_part.events)
+
+    score = part_report.pitch_ok + part_report.duration_ok
+    return part_report, length_ok, length_matched, score
 
 
 def aligned_accuracy(expected: Score, actual: Score) -> Dict[str, float]:

@@ -251,3 +251,17 @@ listed as pending and withheld from MusicXML (8 notes exported). Supplying
 `include` for one and `ignore` for another produced a report of
 `include: 1, ignore: 1, pending: 2` and exported 9 notes. The engine applied the
 decisions literally and made no choice of its own.
+
+### Piano grand staff and measure numbering
+
+Voice-plus-piano scans previously exported as three unrelated single-staff
+parts (`P1`, `P2`, `P3`), which is neither standard MusicXML nor comparable to
+a two-part reference: the entire bass staff was invisible to positional
+scoring. A three-part score whose slots 1 and 2 are G-clef followed by F-clef
+is now emitted as one two-staff Piano part (`<staves>2</staves>`, treble
+`<clef number="1">` and bass `<clef number="2">`, notes tagged `<staff>1</staff>`
+or `<staff>2</staff>`). The MusicXML reader measures multi-staff bars by the
+longest staff rather than summing parallel staves, and the benchmark normalises
+small uniform measure-number offsets (0-based vs 1-based conventions) before
+positional scoring. This raised `gentle_donkey_scan` note accuracy from 0.255
+to 0.523 and measure length to 1.000, with no regression on other scans.

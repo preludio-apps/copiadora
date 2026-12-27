@@ -103,7 +103,7 @@ def _system_measures(
             for note in detection.notes
         ]
         result.append(
-            (slot, measures_from(notes, detection.barlines, beats))
+            (slot, measures_from(notes, detection.barlines, beats, enforce_meter=True))
         )
     return result
 
@@ -127,6 +127,46 @@ def _auto_clefs(detections, system_staves, width: int) -> dict:
             found[slot] = {"clef": parts[1][0], "octave": octave}
             break
     return found
+
+
+def _merge_grand_staff(parts: List[Part], part_clefs: Dict[int, Counter]) -> List[Part]:
+    """Combine adjacent treble/bass parts into one two-staff piano part.
+
+    When a score has three or more parts (e.g. voice + piano), a G-clef part
+    immediately followed by an F-clef part is a grand staff rather than two
+    independent instruments. MusicXML represents this as a single part with
+    ``<staves>2</staves>``: the upper staff is staff 1 (treble), the lower is
+    staff 2 (bass).
+    """
+    if len(parts) != 3:
+        return parts
+    for index in range(len(parts) - 1):
+        upper = part_clefs.get(index, Counter())
+        lower = part_clefs.get(index + 1, Counter())
+        if not upper or not lower:
+            continue
+        if upper.most_common(1)[0][0] != "G" or lower.most_common(1)[0][0] != "F":
+            continue
+        upper_part, lower_part = parts[index], parts[index + 1]
+        merged = Part(
+            name="Piano",
+            staves=2,
+            clefs={1: ("G", 2), 2: ("F", 4)},
+        )
+        count = max(len(upper_part.measures), len(lower_part.measures))
+        for number in range(1, count + 1):
+            measure = Measure(number=number)
+            for staff_no, part in ((1, upper_part), (2, lower_part)):
+                for source in part.measures:
+                    if source.number != number:
+                        continue
+                    for note in source.notes:
+                        note.staff = staff_no
+                        measure.notes.append(note)
+            measure.notes.sort(key=lambda n: (n.staff, n.source_x or 0))
+            merged.measures.append(measure)
+        return parts[:index] + [merged] + parts[index + 2 :]
+    return parts
 
 
 def recognise_document(
@@ -190,6 +230,7 @@ def recognise_document(
         return score, report
 
     parts: List[Part] = []
+    part_clefs: Dict[int, Counter] = {}
     note_pages: dict = {}
     notes_per_part = 0
     page_report = []
@@ -268,6 +309,7 @@ def recognise_document(
                             number + octave,
                         )
                     note.pitch = pitch
+                    part_clefs.setdefault(slot, Counter())[chosen_clef] += 1
             for slot, measures in _system_measures(converted, staves, system, selected_beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))
@@ -297,6 +339,7 @@ def recognise_document(
         time_beats = float(beats_arg)
         time_beat_type = 4
     chosen_key = int(Counter(page_keys).most_common(1)[0][0]) if str(fifths) == "auto" and page_keys else (0 if str(fifths) == "auto" else int(fifths))
+    parts = _merge_grand_staff(parts, part_clefs)
     score = Score(
         parts=parts,
         key_fifths=chosen_key,

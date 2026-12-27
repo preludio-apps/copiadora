@@ -22,7 +22,9 @@ _DURATION_TYPES = {
 }
 
 
-def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) -> List[Measure]:
+def measures_from(
+    notes: List[Note], barlines: List[float], beats: float = 4.0, enforce_meter: bool = False
+) -> List[Measure]:
     """Group notes into measures by barline position (or by beat count).
 
     ``beats`` is the measure capacity in quarter-note units.
@@ -108,6 +110,38 @@ def measures_from(notes: List[Note], barlines: List[float], beats: float = 4.0) 
                 note.note_type = "eighth"
                 note.inferred = True
                 filled -= 0.5
+
+            if enforce_meter:
+                # If the measure is still over capacity, some note durations are
+                # too long. Reduce the least-confident reducible notes
+                # (quarter→eighth, half→quarter) until the measure fits. This is
+                # an inference: the measure cannot legitimately contain more beats
+                # than the meter allows, so something must be wrong.
+                while filled > capacity + 1e-6:
+                    reducible = [
+                        n for n in measure.notes
+                        if n.pitch != "REST"
+                        and not n.dot
+                        and not n.inferred
+                        and (
+                            (n.note_type == "quarter" and n.quarters == 1.0)
+                            or (n.note_type == "half" and n.quarters == 2.0)
+                        )
+                    ]
+                    if not reducible:
+                        break
+                    reducible.sort(key=lambda n: n.confidence)
+                    note = reducible[0]
+                    if note.note_type == "quarter":
+                        note.quarters = 0.5
+                        note.note_type = "eighth"
+                        filled -= 0.5
+                    else:
+                        note.quarters = 1.0
+                        note.note_type = "quarter"
+                        filled -= 1.0
+                    note.inferred = True
+
             measure.complete = abs(filled - capacity) < 1e-6
             measures.append(measure)
 

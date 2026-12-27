@@ -10,7 +10,7 @@ review interface can highlight uncertain notes later without a format change.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 
 @dataclass
@@ -30,6 +30,7 @@ class Note:
     cue_confidence: float = 0.0
     page: int = 1
     inferred: bool = False
+    staff: int = 1
 
 
 @dataclass
@@ -45,6 +46,8 @@ class Part:
     measures: List[Measure] = field(default_factory=list)
     transpose_fifths: int = 0
     transpose_octave: int = 0
+    staves: int = 1
+    clefs: Dict[int, tuple] = field(default_factory=dict)
 
 
 @dataclass

@@ -117,7 +117,7 @@ def parse(path: str) -> Score:
                 if beats is not None:
                     expected_beats = beats
 
-            cursor = 0.0
+            cursors: Dict[int, float] = {}
             for note in measure_el.findall("note"):
                 if note.find("chord") is not None:
                     continue  # additional pitch of a chord; shares the onset
@@ -144,15 +144,19 @@ def parse(path: str) -> Score:
                         chord=False,
                     )
                 )
-                cursor += duration
+                cursors[staff] = cursors.get(staff, 0.0) + duration
 
+            last_staff = max(cursors, key=cursors.get) if cursors else 1
             for backup in measure_el.findall("backup"):
-                cursor -= float(backup.findtext("duration", "0")) / divisions
+                cursors[last_staff] = cursors.get(last_staff, 0.0) - float(backup.findtext("duration", "0")) / divisions
             for forward in measure_el.findall("forward"):
-                cursor += float(forward.findtext("duration", "0")) / divisions
+                cursors[last_staff] = cursors.get(last_staff, 0.0) + float(forward.findtext("duration", "0")) / divisions
 
+            # In a multi-staff part (e.g. piano grand staff), each staff is
+            # read in parallel; the measure length is the longest staff.
+            beats_in_measure = max(cursors.values()) if cursors else 0.0
             part.measures.append(
-                Measure(number=number, beats=cursor, expected_beats=expected_beats)
+                Measure(number=number, beats=beats_in_measure, expected_beats=expected_beats)
             )
 
         score.parts.append(part)
