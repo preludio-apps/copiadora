@@ -52,6 +52,28 @@ def deskew(gray: np.ndarray, angle: Optional[float] = None, max_degrees: float =
     )
 
 
+def level_page(gray: np.ndarray, min_degrees: float = 0.2, max_degrees: float = 4.0) -> np.ndarray:
+    """Remove a sub-degree tilt that :func:`estimate_skew` cannot resolve.
+
+    Used by whole-document recognition only. Long horizontal ink is projected
+    along a range of slopes; the sharpest row profile gives the tilt. Pages
+    tilted less than ``min_degrees`` are returned untouched.
+    """
+    ink = (gray < 160).astype(np.uint8)
+    ys, xs = np.nonzero(cv2.morphologyEx(ink, cv2.MORPH_OPEN, np.ones((1, 25), np.uint8)))
+    if ys.size == 0:
+        return gray
+
+    def sharpness(angle: float) -> float:
+        rows = np.rint(ys - xs * np.tan(np.radians(angle))).astype(int)
+        counts = np.bincount(rows - rows.min()).astype(float)
+        return float(np.dot(counts, counts))
+
+    coarse = max(np.arange(-max_degrees, max_degrees + 0.01, 0.2), key=sharpness)
+    angle = float(max(np.arange(coarse - 0.2, coarse + 0.201, 0.02), key=sharpness))
+    return deskew(gray, angle) if abs(angle) >= min_degrees else gray
+
+
 def normalize_background(gray: np.ndarray, kernel: int = 101) -> np.ndarray:
     """Flatten uneven illumination by dividing by a blurred background.
 
