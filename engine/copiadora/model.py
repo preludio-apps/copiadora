@@ -32,6 +32,7 @@ class Note:
     inferred: bool = False
     staff: int = 1
     chord: bool = False  # shares the onset of the note before it
+    grace: bool = False  # ornament that takes no time in the bar
 
 
 @dataclass

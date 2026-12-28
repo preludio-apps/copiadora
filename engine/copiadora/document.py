@@ -127,6 +127,7 @@ def _system_measures(
                 page=page,
                 inferred=getattr(note, "inferred", False),
                 chord=note.chord,
+                grace=note.grace,
             )
             for note in detection.notes
         ]

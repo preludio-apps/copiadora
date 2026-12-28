@@ -72,6 +72,8 @@ def to_musicxml(score: Score) -> str:
                     elapsed += int(round(note.quarters * 12))
                 voice = note.voice + 4 * (note.staff - 1) if part.staves > 1 else note.voice
                 note_el = ET.SubElement(measure_el, "note")
+                if note.grace:
+                    ET.SubElement(note_el, "grace").set("slash", "yes")
                 if note.chord:
                     ET.SubElement(note_el, "chord")
                 if note.pitch == "REST":
@@ -92,7 +94,8 @@ def to_musicxml(score: Score) -> str:
                     ET.SubElement(pitch, "alter").text = "-1"
                 digits = "".join(ch for ch in remainder if ch.isdigit())
                 ET.SubElement(pitch, "octave").text = digits or "4"
-                ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
+                if not note.grace:  # MusicXML grace notes carry no duration
+                    ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
                 ET.SubElement(note_el, "voice").text = str(voice)
                 ET.SubElement(note_el, "type").text = note.note_type
                 if note.dot:

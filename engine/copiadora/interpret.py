@@ -36,6 +36,23 @@ def _restore_chords(measure: Measure, ordered: List[Note]) -> None:
     measure.notes = result
 
 
+def _restore_graces(measure: Measure, graces: List[Note]) -> None:
+    """Put each grace note before the first note to its right on its staff."""
+    for grace in graces:
+        place = next(
+            (
+                index
+                for index, note in enumerate(measure.notes)
+                if note.staff == grace.staff
+                and note.source_x is not None
+                and not note.grace
+                and note.source_x > (grace.source_x or 0.0)
+            ),
+            len(measure.notes),
+        )
+        measure.notes.insert(place, grace)
+
+
 def measures_from(
     notes: List[Note], barlines: List[float], beats: float = 4.0, enforce_meter: bool = False,
     occupied: Optional[Set[int]] = None,
@@ -71,7 +88,7 @@ def measures_from(
     for index, (left, right) in enumerate(zip(boundaries, boundaries[1:]), start=1):
         measure = Measure(number=index)
         for note in ordered:
-            if note.chord:
+            if note.chord or note.grace:
                 continue  # takes no time of its own; put back below
             x = note.source_x or 0.0
             if left < x <= right or (index == 1 and x <= right):
@@ -188,6 +205,16 @@ def measures_from(
 
             measure.complete = abs(filled - capacity) < 1e-6
             _restore_chords(measure, ordered)
+            _restore_graces(
+                measure,
+                [
+                    n
+                    for n in ordered
+                    if n.grace
+                    and (n.source_x or 0.0) <= right
+                    and (index == 1 or (n.source_x or 0.0) > left)
+                ],
+            )
             measures.append(measure)
 
     # A measure made entirely of inferred rests immediately before a

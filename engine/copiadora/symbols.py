@@ -41,6 +41,7 @@ class Note:
     staff_position: Optional[int] = None
     accidental: Optional[str] = None  # "#", "b" or "" (natural) when printed
     chord: bool = False  # shares the onset of the note before it
+    grace: bool = False  # ornament that takes no time in the bar
 
 
 @dataclass

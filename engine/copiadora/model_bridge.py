@@ -73,7 +73,7 @@ def _mark_chords(notes: list, spacing: float) -> list:
     heads: list = []
     for note in sorted(notes, key=lambda n: (n.x, -n.y)):
         head = None
-        if note.pitch != "REST" and note.staff_position is not None:
+        if note.pitch != "REST" and note.staff_position is not None and not note.grace:
             for candidate, members in heads:
                 if candidate.quarters != note.quarters:
                     continue
@@ -337,6 +337,9 @@ def to_detections(
                     note.cue = True
                     note.cue_confidence = float(1.0 - width / typical)
 
+        for index, note in enumerate(notes):
+            if note.pitch != "REST" and items[index].attrs.get("grace") in ("acc", "unacc"):
+                note.grace, note.quarters = True, 0.0
         notes[:] = _mark_chords(notes, staff.spacing)
 
         bars.sort()
