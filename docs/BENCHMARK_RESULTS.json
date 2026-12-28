@@ -128,17 +128,17 @@
   "test_omr_scan": {
     "metrics": {
       "slots": 36,
-      "pitch_accuracy": 0.9722222222222222,
-      "duration_accuracy": 0.9722222222222222,
-      "note_accuracy": 0.9722222222222222,
-      "missing": 1,
+      "pitch_accuracy": 1.0,
+      "duration_accuracy": 1.0,
+      "note_accuracy": 1.0,
+      "missing": 0,
       "extra": 0,
       "measures_reference": 32,
       "measures_result": 32,
       "measures_matched": 32,
       "measure_length_accuracy": 1.0,
-      "aligned_note_accuracy": 0.9722222222222222,
-      "aligned_pitch_accuracy": 0.9722222222222222
+      "aligned_note_accuracy": 1.0,
+      "aligned_pitch_accuracy": 1.0
     },
     "pages": 1,
     "parts": 1

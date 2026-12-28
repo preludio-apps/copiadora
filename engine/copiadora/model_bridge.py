@@ -232,7 +232,7 @@ def to_detections(
             if owner[id(item)] != staff_index:
                 continue
             # Ledger-line notes can sit well outside the five staff lines.
-            ledger = staff.spacing * 2.5
+            ledger = staff.spacing * 4.0
             if not (staff.top - ledger <= cy <= staff.bottom + ledger):
                 continue
             if item.cls.startswith("note_"):
