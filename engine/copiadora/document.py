@@ -55,7 +55,18 @@ def _dedupe_staves(staves: List[Staff]) -> List[Staff]:
     return kept
 
 
-def _consensus_barlines(converted, system, staves):
+def _joins_staves(gray, x: float, staves, system) -> bool:
+    """True when the page has an unbroken vertical line between two staves."""
+    ordered = sorted((staves[i] for i in system), key=lambda s: s.top)
+    left = max(0, int(x) - 4)
+    for upper, lower in zip(ordered, ordered[1:]):
+        gap = gray[int(upper.bottom) + 2 : int(lower.top) - 2, left : int(x) + 5]
+        if gap.size and float((gap < 160).any(axis=1).mean()) >= 0.95:
+            return True
+    return False
+
+
+def _consensus_barlines(converted, system, staves, gray=None):
     """Keep only barlines seen on multiple staves of the same system."""
     if len(system) < 2:
         return
@@ -71,7 +82,11 @@ def _consensus_barlines(converted, system, staves):
         else:
             clusters.append([value])
     needed = max(2, len(system) // 2)
-    kept = [float(sum(group) / len(group)) for group in clusters if len(group) >= needed]
+    kept = []
+    for group in clusters:
+        x = float(sum(group) / len(group))
+        if len(group) >= needed or (gray is not None and _joins_staves(gray, x, staves, system)):
+            kept.append(x)
     for index in system:
         converted[index].barlines = kept
     return kept
@@ -325,7 +340,7 @@ def recognise_document(
         else:
             selected_beats = 4.0
         for system in [group[:parts_per_system] for group in group_systems(staves)]:
-            _consensus_barlines(converted, system, staves)
+            _consensus_barlines(converted, system, staves, gray)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
                 scheme = (clef_map or {}).get(str(slot)) or auto.get(slot)
