@@ -23,7 +23,7 @@ from .interpret import measures_from
 from .layout import Staff, detect_staves_scan, group_systems
 from .model import Measure, Note, Part, Score
 from .ottava import find_ottava
-from .preprocess import level_page
+from .preprocess import deskew_warp, level_page
 from .symbols import pitch_from_position
 from .vector_pdf import is_digital
 
@@ -318,7 +318,7 @@ def recognise_document(
     page_keys = []
     for page in indices:
         # Level the page once, so staves, detector and beams share coordinates.
-        gray = level_page(np.asarray(render_page(source, page=page, scale=scale).convert("L")))
+        gray = deskew_warp(level_page(np.asarray(render_page(source, page=page, scale=scale).convert("L"))))
         staves = _dedupe_staves(detect_staves_scan(gray, scale=1))
         if not staves:
             page_report.append({"page": page + 1, "staves": 0, "notes": 0})
