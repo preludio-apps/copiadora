@@ -255,9 +255,20 @@ def recognise_document(
     beats_arg = None if str(beats) == "auto" else float(beats)
 
     if str(source).lower().endswith(".pdf") and not pages and is_digital(source):
-        from .vector_pdf import score_from_pdf
+        from .vector_pdf import has_brace, score_from_pdf
+
+        def _vector_has_brace(path: str) -> bool:
+            return any(has_brace(path, page) for page in range(total))
 
         score = score_from_pdf(source, beats=beats_arg, fifths=None if str(fifths) == "auto" else int(fifths))
+        clefs = {
+            index: Counter({sign: 1})
+            for index, part in enumerate(score.parts)
+            for sign, _line in part.clefs.values()
+        }
+        if len(score.parts) == 2 and _vector_has_brace(source):
+            clefs[1] = Counter(F=1)
+        score.parts = _merge_grand_staff(score.parts, clefs)
         # Some engraving fonts are unknown to the vector reader. An empty
         # score is useless, so read those pages as images instead.
         if any(n.pitch != "REST" for p in score.parts for m in p.measures for n in m.notes):

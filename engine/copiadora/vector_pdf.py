@@ -36,7 +36,7 @@ CLEFS = {
 DOT = 0xE1E7
 ACCIDENTALS = {0xE260: "b", 0xE261: "", 0xE262: "#"}
 TYPE_NAMES = {4.0: "whole", 2.0: "half", 1.0: "quarter", 0.5: "eighth", 0.25: "16th", 0.125: "32nd"}
-SYSTEM_GAP = 8.0
+SYSTEM_GAP = 10.0
 
 
 class Staff:
@@ -249,6 +249,12 @@ def detect_meter(path: str, page: int = 0):
     return (beats, beat_type)
 
 
+def has_brace(path: str, page: int = 0) -> bool:
+    """True when a piano brace glyph (SMuFL U+E000) is present."""
+    glyphs, _ = _glyphs_and_curves(path, page)
+    return any(code == 0xE000 for code, _, _ in glyphs)
+
+
 def score_from_pdf(path: str, beats: Optional[float] = None, fifths: Optional[int] = None) -> Score:
     """Read every digital page into one score; each staff position within a system is a part."""
     from .importing import page_count
@@ -275,6 +281,8 @@ def score_from_pdf(path: str, beats: Optional[float] = None, fifths: Optional[in
             if index == len(parts):
                 parts.append(Part(part.name))
             parts[index].measures.extend(part.measures)
+            for staff_no, clef in part.clefs.items():
+                parts[index].clefs.setdefault(staff_no, clef)
     for part in parts:
         for number, measure in enumerate(part.measures, start=1):
             measure.number = number
@@ -288,11 +296,13 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
     if not systems:
         return []
 
-    heads, flags, dots, rests, accidentals = [], [], [], [], []
+    heads, flags, dots, rests, accidentals, clef_changes = [], [], [], [], [], []
     for code, x, y in glyphs:
         staff = _nearest_staff(staves, y)
         if staff is None:
             continue
+        if code in CLEFS:
+            clef_changes.append((x, staff, CLEFS[code]))
         if code in NOTEHEADS:
             heads.append({"code": code, "x": x, "y": y, "staff": staff, "flags": 0, "dots": 0, "beams": 0})
         elif code in FLAGS:
@@ -355,11 +365,16 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
         if best is not None:
             best[1]["acc"] = code
 
+    for head in heads:
+        prior = [c for c in clef_changes if c[1] is head["staff"] and c[0] <= head["x"] + 0.5]
+        head["clef"] = prior[-1][2] if prior else head["staff"].clef
+
     max_parts = max(len(system) for system in systems)
     parts = [Part("Part %d" % (index + 1)) for index in range(max_parts)]
     for system in systems:
         bounds = _system_boundaries(system, curves)
         for index, staff in enumerate(system):
+            parts[index].clefs.setdefault(1, (staff.clef[0], 2 if staff.clef[0] == "G" else 4))
             members = []
             for head in heads:
                 if head["staff"] is staff:
@@ -376,13 +391,40 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
                     [item for item in members if left <= item[0] < right - 0.5], key=lambda item: item[0]
                 )
                 carry: dict = {}
-                notes = [
-                    _head_note(item, staff, fifths, carry) if isinstance(item, dict) else item
-                    for _, item in inside
-                ]
+                notes: List[Note] = []
+                grouped: List[dict] = []
+
+                def flush():
+                    if grouped:
+                        notes.extend(_chord_heads(grouped, staff, fifths, carry))
+                        grouped.clear()
+
+                for _, item in inside:
+                    if isinstance(item, dict):
+                        if grouped and abs(item["x"] - grouped[-1]["x"]) <= staff.space * 0.75:
+                            grouped.append(item)
+                            continue
+                        flush()
+                        grouped.append(item)
+                    else:
+                        flush()
+                        notes.append(item)
+                flush()
                 parts[index].measures.append(Measure(number=len(parts[index].measures) + 1, notes=notes))
 
     return parts
+
+
+def _chord_heads(heads: List[dict], staff: Staff, fifths: int, carry: dict) -> List[Note]:
+    """Stacked noteheads at one onset form one chord (lowest note first)."""
+    notes = [_head_note(head, staff, fifths, carry) for head in sorted(heads, key=lambda h: h["y"])]
+    for member in notes[1:]:
+        member.chord = True
+        member.quarters = notes[0].quarters
+        member.note_type = notes[0].note_type
+        member.dot = notes[0].dot
+        member.tuplet = notes[0].tuplet
+    return notes
 
 
 def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
@@ -399,7 +441,7 @@ def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
     if head.get("tuplet"):
         quarters *= 2.0 / 3.0
     position = round((head["y"] - staff.bottom) / (staff.space / 2.0)) - 4
-    clef, octaves = staff.clef
+    clef, octaves = head.get("clef", staff.clef)
     keyed = pitch_from_position(position, clef, fifths)
     octave = re.search(r"-?\d+$", keyed).group(0)
     letter = keyed[0]
