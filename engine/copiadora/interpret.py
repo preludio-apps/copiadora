@@ -81,13 +81,26 @@ def measures_from(
             rests = [note for note in measure.notes if note.pitch == "REST"]
             unknown_rests = [r for r in rests if (r.quarters or 0.0) <= 1e-6]
             if unknown_rests and filled < capacity:
-                each = (capacity - filled) / len(unknown_rests)
-                if each in _DURATION_TYPES:
-                    for rest in unknown_rests:
-                        rest.quarters = each
-                        rest.note_type = _DURATION_TYPES[each]
-                        rest.inferred = True
+                if not any(note.pitch != "REST" for note in measure.notes):
+                    # Only zero-length rest markers in this bar: they all
+                    # denote one silent bar, so merge them into a single
+                    # rest spanning the remaining length.
+                    deficit = capacity - filled
+                    drop = {id(rest) for rest in unknown_rests[1:]}
+                    measure.notes = [n for n in measure.notes if id(n) not in drop]
+                    unknown_rests[0].quarters = deficit
+                    if deficit in _DURATION_TYPES:
+                        unknown_rests[0].note_type = _DURATION_TYPES[deficit]
+                        unknown_rests[0].inferred = True
                     filled = sum(note.quarters for note in measure.notes)
+                else:
+                    each = (capacity - filled) / len(unknown_rests)
+                    if each in _DURATION_TYPES:
+                        for rest in unknown_rests:
+                            rest.quarters = each
+                            rest.note_type = _DURATION_TYPES[each]
+                            rest.inferred = True
+                        filled = sum(note.quarters for note in measure.notes)
             elif rests and filled < capacity:
                 each = (capacity - filled) / len(rests)
                 if each in _DURATION_TYPES:
@@ -100,6 +113,18 @@ def measures_from(
                 # No rest was detected: fill the deficit from the meter and
                 # mark every inserted rest as inferred.
                 remaining = capacity - filled
+                if not any(note.pitch != "REST" for note in measure.notes):
+                    # The bar is completely silent: one rest spanning the
+                    # whole bar rather than several empty quarters.
+                    if remaining in _DURATION_TYPES:
+                        measure.notes.append(
+                            Note("REST", remaining, _DURATION_TYPES[remaining], inferred=True)
+                        )
+                    filled = sum(note.quarters for note in measure.notes)
+                    measure.complete = abs(filled - capacity) < 1e-6
+                    _restore_chords(measure, ordered)
+                    measures.append(measure)
+                    continue
                 whole = int(remaining)
                 for _ in range(whole):
                     measure.notes.append(
