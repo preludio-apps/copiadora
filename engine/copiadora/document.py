@@ -162,13 +162,13 @@ def _auto_clefs(detections, system_staves, width: int) -> dict:
 def _merge_grand_staff(parts: List[Part], part_clefs: Dict[int, Counter]) -> List[Part]:
     """Combine adjacent treble/bass parts into one two-staff piano part.
 
-    When a score has three or more parts (e.g. voice + piano), a G-clef part
+    When a score has two or three parts (piano, or voice + piano), a G-clef part
     immediately followed by an F-clef part is a grand staff rather than two
     independent instruments. MusicXML represents this as a single part with
     ``<staves>2</staves>``: the upper staff is staff 1 (treble), the lower is
     staff 2 (bass).
     """
-    if len(parts) != 3:
+    if len(parts) not in (2, 3):  # solo piano, or one line plus piano
         return parts
     for index in range(len(parts) - 1):
         upper = part_clefs.get(index, Counter())
@@ -233,34 +233,37 @@ def recognise_document(
         from .vector_pdf import score_from_pdf
 
         score = score_from_pdf(source, beats=beats_arg, fifths=None if str(fifths) == "auto" else int(fifths))
-        notes = sum(len(m.notes) for part in score.parts for m in part.measures)
-        report = {
-            "pages": [
-                {
-                    "page": index + 1,
-                    "source": "vector",
-                    "staves": len(_vector_staves(source, index)),
-                    "notes": 0,
-                    "width": 612,
-                    "height": 792,
-                }
-                for index in range(total)
-            ],
-            "page": 1,
-            "parts": len(score.parts),
-            "notes": notes,
-            "ink": {},
-            "threshold": 0.0,
-            "candidates": [],
-            "page_width": 612,
-            "page_height": 792,
-            "pencilled_candidates": 0,
-            "reader": "vector",
-            "time_beats": score.time_beats,
-            "time_beat_type": score.time_beat_type,
-            "key_fifths": score.key_fifths,
-        }
-        return score, report
+        # Some engraving fonts are unknown to the vector reader. An empty
+        # score is useless, so read those pages as images instead.
+        if any(n.pitch != "REST" for p in score.parts for m in p.measures for n in m.notes):
+            notes = sum(len(m.notes) for part in score.parts for m in part.measures)
+            report = {
+                "pages": [
+                    {
+                        "page": index + 1,
+                        "source": "vector",
+                        "staves": len(_vector_staves(source, index)),
+                        "notes": 0,
+                        "width": 612,
+                        "height": 792,
+                    }
+                    for index in range(total)
+                ],
+                "page": 1,
+                "parts": len(score.parts),
+                "notes": notes,
+                "ink": {},
+                "threshold": 0.0,
+                "candidates": [],
+                "page_width": 612,
+                "page_height": 792,
+                "pencilled_candidates": 0,
+                "reader": "vector",
+                "time_beats": score.time_beats,
+                "time_beat_type": score.time_beat_type,
+                "key_fifths": score.key_fifths,
+            }
+            return score, report
 
     parts: List[Part] = []
     part_clefs: Dict[int, Counter] = {}
