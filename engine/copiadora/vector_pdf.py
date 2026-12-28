@@ -360,10 +360,10 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
                 continue
             dx, dy = head["x"] - x, head["y"] - y
             if 0 < dx <= 3.0 * staff.space and abs(dy) < 0.6 * staff.space:
-                if best is None or dx < best[0]:
-                    best = (dx, head)
+                if best is None or (abs(dy), dx) < (best[0], best[1]):
+                    best = (abs(dy), dx, head)
         if best is not None:
-            best[1]["acc"] = code
+            best[2]["acc"] = code
 
     for head in heads:
         prior = [c for c in clef_changes if c[1] is head["staff"] and c[0] <= head["x"] + 0.5]
@@ -417,7 +417,13 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
 
 def _chord_heads(heads: List[dict], staff: Staff, fifths: int, carry: dict) -> List[Note]:
     """Stacked noteheads at one onset form one chord (lowest note first)."""
-    notes = [_head_note(head, staff, fifths, carry) for head in sorted(heads, key=lambda h: h["y"])]
+    ordered = sorted(heads, key=lambda h: h["y"])
+    # In a chord only one head carries the stem, flag and dot; share them.
+    for key in ("flags", "beams", "dots"):
+        shared = max(head.get(key, 0) for head in ordered)
+        for head in ordered:
+            head[key] = shared
+    notes = [_head_note(head, staff, fifths, carry) for head in ordered]
     for member in notes[1:]:
         member.chord = True
         member.quarters = notes[0].quarters
@@ -430,14 +436,14 @@ def _chord_heads(heads: List[dict], staff: Staff, fifths: int, carry: dict) -> L
 def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
     kind = NOTEHEADS[head["code"]]
     base = {"black": 1.0, "half": 2.0, "whole": 4.0}[kind]
-    quarters = base
+    nominal = base
     if kind == "black" and head["flags"]:
-        quarters = 1.0 / (2 ** head["flags"])
+        nominal = 1.0 / (2 ** head["flags"])
     elif kind == "black" and head["beams"]:
-        quarters = 1.0 / (2 ** head["beams"])
+        nominal = 1.0 / (2 ** head["beams"])
+    quarters = nominal
     if head["dots"]:
         quarters *= 2 - 0.5 ** head["dots"]
-    nominal = quarters
     if head.get("tuplet"):
         quarters *= 2.0 / 3.0
     position = round((head["y"] - staff.bottom) / (staff.space / 2.0)) - 4
@@ -455,7 +461,7 @@ def _head_note(head: dict, staff: Staff, fifths: int, carry: dict) -> Note:
     return Note(
         pitch=pitch,
         quarters=quarters,
-        note_type=TYPE_NAMES.get(nominal if kind == "black" and (head["flags"] or head["beams"]) else base, "quarter"),
+        note_type=TYPE_NAMES.get(nominal, "quarter"),
         dot=bool(head["dots"]),
         tuplet=bool(head.get("tuplet")),
         source_box=[head["x"], head["y"], head["x"], head["y"]],
