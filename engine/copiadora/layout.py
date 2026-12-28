@@ -336,7 +336,7 @@ def staves_from_profile(
             d = ys[j] - ys[i]
             if d < 6:
                 continue
-            if d > 40:
+            if d > 60:
                 break
             tol = max(1.8, 0.12 * d)
             lines, err = [ys[i], ys[j]], 0.0

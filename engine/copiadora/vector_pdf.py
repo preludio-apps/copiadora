@@ -401,7 +401,7 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
 
                 for _, item in inside:
                     if isinstance(item, dict):
-                        if grouped and abs(item["x"] - grouped[-1]["x"]) <= staff.space * 0.75:
+                        if grouped and abs(item["x"] - grouped[-1]["x"]) <= staff.space * 1.25:
                             grouped.append(item)
                             continue
                         flush()
