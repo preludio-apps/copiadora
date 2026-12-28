@@ -22,6 +22,7 @@ from .importing import page_count, render_page
 from .interpret import measures_from
 from .layout import Staff, detect_staves_scan, group_systems
 from .model import Measure, Note, Part, Score
+from .ottava import find_ottava
 from .preprocess import level_page
 from .symbols import pitch_from_position
 from .vector_pdf import is_digital
@@ -109,6 +110,13 @@ def _apply_accidentals(notes, barlines) -> None:
             note.pitch = note.pitch[0] + active[note.staff_position] + octave
 
 
+def _apply_ottava(notes, spans, spacing: float) -> None:
+    for note in notes:
+        if note.pitch != "REST" and any(a - spacing <= note.x <= b + spacing for a, b in spans):
+            note.pitch = note.pitch[:-1] + str(int(note.pitch[-1]) + 1)
+            note.ottava = True
+
+
 def _system_measures(
     detections: List[Detection], staves: List[Staff], system: List[int], beats: float, page: int
 ) -> List[Tuple[int, Measure]]:
@@ -143,6 +151,7 @@ def _system_measures(
                 inferred=getattr(note, "inferred", False),
                 chord=note.chord,
                 grace=note.grace,
+                ottava=note.ottava,
             )
             for note in detection.notes
         ]
@@ -368,6 +377,12 @@ def recognise_document(
                     part_clefs.setdefault(slot, Counter())[chosen_clef] += 1
             for staff_index in system:
                 _apply_accidentals(converted[staff_index].notes, converted[staff_index].barlines)
+                staff = staves[staff_index]
+                _apply_ottava(
+                    converted[staff_index].notes,
+                    find_ottava(gray, staff.top, staff.spacing),
+                    staff.spacing,
+                )
             for slot, measures in _system_measures(converted, staves, system, selected_beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))

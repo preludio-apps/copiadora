@@ -42,6 +42,7 @@ class Note:
     accidental: Optional[str] = None  # "#", "b" or "" (natural) when printed
     chord: bool = False  # shares the onset of the note before it
     grace: bool = False  # ornament that takes no time in the bar
+    ottava: bool = False  # under an 8va line; pitch already raised
 
 
 @dataclass

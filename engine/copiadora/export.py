@@ -24,6 +24,7 @@ def to_musicxml(score: Score) -> str:
 
     for index, part in enumerate(score.parts, start=1):
         part_el = ET.SubElement(root, "part", id="P%d" % index)
+        shifted: dict = {}  # staff -> inside an 8va line
         for measure_index, measure in enumerate(part.measures):
             measure_el = ET.SubElement(part_el, "measure", number=str(measure.number))
             # Attributes belong in the first *written* measure, which need not
@@ -71,6 +72,13 @@ def to_musicxml(score: Score) -> str:
                 if not note.chord:
                     elapsed += int(round(note.quarters * 12))
                 voice = note.voice + 4 * (note.staff - 1) if part.staves > 1 else note.voice
+                if note.ottava != shifted.get(note.staff, False):
+                    shifted[note.staff] = note.ottava
+                    direction = ET.SubElement(measure_el, "direction", placement="above")
+                    kind = ET.SubElement(direction, "direction-type")
+                    ET.SubElement(kind, "octave-shift", type="down" if note.ottava else "stop", size="8")
+                    if part.staves > 1:
+                        ET.SubElement(direction, "staff").text = str(note.staff)
                 note_el = ET.SubElement(measure_el, "note")
                 if note.grace:
                     ET.SubElement(note_el, "grace").set("slash", "yes")

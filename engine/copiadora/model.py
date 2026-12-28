@@ -33,6 +33,7 @@ class Note:
     staff: int = 1
     chord: bool = False  # shares the onset of the note before it
     grace: bool = False  # ornament that takes no time in the bar
+    ottava: bool = False  # under an 8va line; pitch already raised
 
 
 @dataclass
