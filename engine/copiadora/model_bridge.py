@@ -67,6 +67,10 @@ def _has_dot(detections: list, box: list, spacing: float) -> bool:
     )
 
 
+PENCIL_LIMIT = 0.45  # review.DEFAULT_THRESHOLD
+FAINT_LIMIT = 0.6
+
+
 def _mark_chords(notes: list, spacing: float) -> list:
     """Join noteheads stacked on one onset; members follow their first note."""
     ordered: list = []
@@ -91,10 +95,20 @@ def _mark_chords(notes: list, spacing: float) -> list:
         else:
             heads.append((note, [note]))
     for _, members in heads:
-        # Preserve each head's own ink confidence so pencilled additions to a
-        # printed chord keep their own approval candidate and decision id.
-        # MusicXML convention (and MuseScore's): lowest note first.
-        members.sort(key=lambda member: -member.y)
+        # A faded print head borrows the score of a clearly printed hollow head
+        # in its chord. Stronger marks, and all filled heads, keep their own,
+        # so pencilled additions stay approval candidates.
+        printed = [
+            m.pencil_confidence
+            for m in members
+            if not m.filled and m.pencil_confidence < PENCIL_LIMIT
+        ]
+        for member in members:
+            if printed and not member.filled and PENCIL_LIMIT <= member.pencil_confidence < FAINT_LIMIT:
+                member.pencil_confidence = min(printed)
+        # Printed heads first, so a withheld one never carries the chord; then
+        # lowest first (the MusicXML and MuseScore convention).
+        members.sort(key=lambda m: (m.pencil_confidence >= PENCIL_LIMIT, -m.y))
         for index, member in enumerate(members):
             member.chord = index > 0
         ordered.extend(members)

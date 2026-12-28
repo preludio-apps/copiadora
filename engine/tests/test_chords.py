@@ -31,6 +31,18 @@ class ChordTest(unittest.TestCase):
         self.assertTrue(any(n.chord for n in ordered))
         self.assertEqual([n.pencil_confidence for n in ordered], [0.05, 0.9])
 
+    def test_faint_print_joins_a_clear_hollow_head_but_pencil_does_not(self):
+        from copiadora.model_bridge import _mark_chords
+        from copiadora.symbols import Note as DetectedNote
+
+        notes = []
+        for y, position, ink in ((620, -4, 0.36), (597, 0, 0.5), (586, 2, 0.9)):
+            note = DetectedNote(100, y, "B4", 3.0, "half", False, True, 1.0, ink)
+            note.staff_position = position
+            notes.append(note)
+        ordered = _mark_chords(notes, 11.2)
+        self.assertEqual([n.pencil_confidence for n in ordered], [0.36, 0.36, 0.9])
+
 
 if __name__ == "__main__":
     unittest.main()
