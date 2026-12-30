@@ -106,6 +106,39 @@ def _consensus_barlines(converted, system, staves, gray=None):
     return kept
 
 
+def _split_wide_gaps(converted, system, detections) -> None:
+    """Split a barline gap about twice the neighbouring bar width.
+
+    A single thin barline can be missed between two drawn ones, leaving two
+    bars merged into one. Multi-bar rest spans have no internal barlines and
+    are left alone.
+    """
+    rest_centers = [
+        (item.xyxy[0] + item.xyxy[2]) / 2.0
+        for item in detections
+        if item.cls in ("multiRest", "mRest_measure")
+    ]
+    for index in system:
+        bars = converted[index].barlines
+        if len(bars) < 3:
+            continue
+        gaps = [b - a for a, b in zip(bars, bars[1:])]
+        med = float(np.median(gaps))
+        # Engraved systems with alternating wide/narrow measures must not be
+        # split: require a single isolated outlier among uniform neighbours.
+        wide = [g for g in gaps if g > med * 1.5]
+        if len(wide) != 1:
+            continue
+        extra = [
+            (left + right) / 2.0
+            for left, right in zip(bars, bars[1:])
+            if med * 1.95 < right - left <= med * 2.9
+            and not any(left <= c <= right for c in rest_centers)
+        ]
+        if extra:
+            converted[index].barlines = sorted(bars + extra)
+
+
 def _apply_accidentals(notes, barlines) -> None:
     """Carry each printed accidental to the end of its bar, same line or space."""
     bars = sorted(barlines)
@@ -435,6 +468,7 @@ def recognise_document(
         for system in [group[:parts_per_system] for group in group_systems(staves, gray)]:
             braced_slots |= _braced_slots(detections, system, staves, gray.shape[1])
             _consensus_barlines(converted, system, staves, gray)
+            _split_wide_gaps(converted, system, detections)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
                 scheme = (clef_map or {}).get(str(slot)) or auto.get(slot)
