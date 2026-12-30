@@ -124,6 +124,7 @@ find "$NOTICES" -depth -type d -empty -delete
   echo
   echo "- CPython 3.12 runtime — PSF-2.0; see python-runtime-PSF-LICENSE.txt"
   echo "- python-build-standalone — MPL-2.0; see python-build-standalone-MPL-2.0.txt"
+  echo "- Leland digit templates — OFL-1.1; see LELAND-OFL.txt"
 } > "$NOTICES/BUNDLED-DEPENDENCIES.md"
 
 cat > "$APP/Info.plist" <<'PLIST'

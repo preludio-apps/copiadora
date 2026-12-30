@@ -1,0 +1,109 @@
+"""Read printed multi-bar rest numbers from scans.
+
+The digit shapes are templates rendered from the openly licensed Leland
+music font (SIL OFL 1.1; see docs/third-party/LELAND-OFL.txt), so no OCR
+dependency is needed. Numbers that cannot be read confidently are not
+guessed: they are reported for the user to fix.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import cv2
+import numpy as np
+from PIL import Image
+
+CONFIDENCE = 0.85
+MARGIN = 0.08
+SIZE = (24, 30)
+_TEMPLATES: Optional[Dict[str, List[np.ndarray]]] = None
+
+
+def _templates() -> Dict[str, List[np.ndarray]]:
+    global _TEMPLATES
+    if _TEMPLATES is None:
+        _TEMPLATES = {}
+        for path in sorted((Path(__file__).parent / "fonts").glob("leland_digit_*.png")):
+            digit = path.stem.split("_")[-2]
+            mask = (np.asarray(Image.open(path).convert("L")) > 127).astype(np.uint8)
+            _TEMPLATES.setdefault(digit, []).append(mask)
+    return _TEMPLATES
+
+
+def _match(component: np.ndarray, templates: Dict[str, List[np.ndarray]]) -> Tuple[Optional[str], float, float]:
+    comp = cv2.resize(component.astype(np.uint8), SIZE, interpolation=cv2.INTER_AREA).astype(np.float32)
+    norm = float(np.sqrt((comp * comp).sum())) + 1e-6
+    scores = []
+    for digit, masks in templates.items():
+        best = -1.0
+        for mask in masks:
+            tmpl = cv2.resize(mask.astype(np.uint8), SIZE, interpolation=cv2.INTER_AREA).astype(np.float32)
+            tnorm = float(np.sqrt((tmpl * tmpl).sum())) + 1e-6
+            for dy in (-2, -1, 0, 1, 2):
+                for dx in (-2, -1, 0, 1, 2):
+                    shifted = cv2.warpAffine(tmpl, np.float32([[1, 0, dx], [0, 1, dy]]), SIZE, borderValue=0)
+                    value = float((comp * shifted).sum()) / (norm * tnorm + 1e-6)
+                    best = max(best, value)
+        scores.append((best, digit))
+    scores.sort(reverse=True)
+    first, second = scores[0], scores[1] if len(scores) > 1 else (0.0, "")
+    if first[0] < CONFIDENCE or first[0] - second[0] < MARGIN:
+        return None, first[0], first[0] - second[0]
+    return first[1], first[0], first[0] - second[0]
+
+
+def read_rest_number(gray: np.ndarray, box: List[float], spacing: float) -> Tuple[Optional[int], float]:
+    """Return (count, confidence) for a multiRest box, or (None, confidence)."""
+    templates = _templates()
+    if not templates:
+        return None, 0.0
+    x0, y0, x1, y1 = [int(round(value)) for value in box]
+    by0, by1 = max(0, y1 - int(spacing * 7.5)), max(0, y1 - int(spacing * 2.0))
+    crop = gray[by0:by1, max(0, x0) : x1]
+    if crop.size == 0:
+        return None, 0.0
+    ink = (crop < 160).astype(np.uint8)
+    _, _, stats, _ = cv2.connectedComponentsWithStats(ink, 8)
+    components = []
+    for stat in stats[1:]:
+        x, y, w, h, area = [int(value) for value in stat]
+        if 20 <= h <= 40 and 8 <= w <= 32 and area >= 100 and y >= 2 and y + h <= by1 - by0 - 2:
+            components.append((x, ink[y : y + h, x : x + w]))
+    components.sort(key=lambda item: item[0])
+    if not 1 <= len(components) <= 4:
+        return None, 0.0
+    # Keep one baseline of full-height digits; smaller marks from dynamics or
+    # the previous system must not be mixed into the number.
+    tallest = max(component.shape[0] for _, component in components)
+    main = [(x, c) for x, c in components if c.shape[0] >= tallest - 4]
+    baseline_y = [int(round(np.nonzero(c)[0].min())) for _, c in main]
+    keep_y = int(np.median(baseline_y))
+    components = [(x, c) for x, c in main if abs(int(np.nonzero(c)[0].min()) - keep_y) <= 4]
+    if not 1 <= len(components) <= 3:
+        return None, 0.0
+    digits, confidences = [], []
+    for _, component in components:
+        digit, confidence, _ = _match(component, templates)
+        if digit is None:
+            return None, confidence
+        digits.append(digit)
+        confidences.append(confidence)
+    return int("".join(digits)), float(min(confidences))
+
+
+def read_multi_rests(
+    gray: np.ndarray, detections: list, spacing: float
+) -> Tuple[List[Tuple[List[float], int, float]], List[List[float]]]:
+    """Split detector multiRest boxes into confidently read and unreadable ones."""
+    read, unreadable = [], []
+    for item in detections:
+        if item.cls != "multiRest":
+            continue
+        count, confidence = read_rest_number(gray, item.xyxy, spacing)
+        if count and count > 1:
+            read.append((item.xyxy, count, confidence))
+        elif count is None:
+            unreadable.append(item.xyxy)
+    return read, unreadable

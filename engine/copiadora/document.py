@@ -24,7 +24,8 @@ from .layout import Staff, detect_staves_scan, group_systems
 from .model import Measure, Note, Part, Score
 from .ottava import find_ottava
 from .preprocess import deskew_warp, level_page
-from .symbols import pitch_from_position
+from .rest_digits import read_multi_rests
+from .symbols import Note as RestNote, pitch_from_position
 from .vector_pdf import is_digital
 
 
@@ -282,6 +283,7 @@ def recognise_document(
     """Recognise a PDF or image document and return its score and a report."""
     detector = detector or Detector()
     total = page_count(source)
+    unreadable_rests: List[dict] = []
     if pages:
         indices = []
         for part in pages.split(","):
@@ -334,12 +336,41 @@ def recognise_document(
                 "page_width": 612,
                 "page_height": 792,
                 "pencilled_candidates": 0,
+                "unreadable_multi_rests": unreadable_rests,
                 "reader": "vector",
                 "time_beats": score.time_beats,
                 "time_beat_type": score.time_beat_type,
                 "key_fifths": score.key_fifths,
             }
             return score, report
+
+    def _expand_multi_rests(converted, system, rest_boxes, spacing, width):
+        """Split a multi-bar rest box into its number of silent bar segments."""
+        bars = converted[system[0]].barlines
+        extra: List[float] = []
+        segments: List[List[float]] = []
+        for left, right in zip([0.0] + bars, bars + [float(width)]):
+            spans = [box for box in rest_boxes if left <= (box[0][0] + box[0][2]) / 2.0 < right]
+            count = max((box[1] for box in spans), default=1)
+            if count > 1 and right - left > spacing * 2:
+                sub = [left + (right - left) * k / count for k in range(1, count)]
+                extra.extend(sub)
+                segments.append([left] + sub + [right])
+        if not extra:
+            return
+        mid_y = (staves[system[0]].top + staves[system[0]].bottom) / 2.0
+        for index in system:
+            converted[index].barlines = sorted(set(converted[index].barlines + extra))
+            for bounds in segments:
+                converted[index].notes = [
+                    n for n in converted[index].notes
+                    if n.pitch != "REST" or not (bounds[0] <= n.x <= bounds[-1])
+                ]
+                for left, right in zip(bounds, bounds[1:]):
+                    converted[index].notes.append(
+                        RestNote((left + right) / 2.0, mid_y, "REST", 0.0, "quarter",
+                                 False, False, 1.0, 0.0)
+                    )
 
     parts: List[Part] = []
     part_clefs: Dict[int, Counter] = {}
@@ -437,6 +468,19 @@ def recognise_document(
                     find_ottava(gray, staff.top, staff.spacing),
                     staff.spacing,
                 )
+            read, unclear = read_multi_rests(gray, detections, spacing)
+            for box in unclear:
+                unreadable_rests.append({"page": page + 1, "box": [round(float(v)) for v in box]})
+            inside = [
+                (box, count, conf) for box, count, conf in read
+                if any(
+                    staves[staff_index].top - 4 * staves[staff_index].spacing
+                    <= (box[1] + box[3]) / 2.0
+                    <= staves[staff_index].bottom + 4 * staves[staff_index].spacing
+                    for staff_index in system
+                )
+            ]
+            _expand_multi_rests(converted, system, inside, spacing, gray.shape[1])
             for slot, measures in _system_measures(converted, staves, system, selected_beats, page + 1):
                 while len(parts) <= slot:
                     parts.append(Part("Part %d" % (len(parts) + 1)))
@@ -499,6 +543,7 @@ def recognise_document(
         "page_width": page_report[-1]["width"] if page_report else 1787,
         "page_height": page_report[-1]["height"] if page_report else 2230,
         "pencilled_candidates": len(ink["candidates"]),
+        "unreadable_multi_rests": unreadable_rests,
         "time_beats": time_beats,
         "time_beat_type": time_beat_type,
         "key_fifths": score.key_fifths,
