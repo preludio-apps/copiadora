@@ -310,7 +310,7 @@ def recognise_document(
     page_staves = {}
     system_sizes: list = []
     for page in indices:
-        gray_page = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
+        gray_page = deskew_warp(level_page(np.asarray(render_page(source, page=page, scale=scale).convert("L"))))
         page_staves[page] = _dedupe_staves(detect_staves_scan(gray_page, scale=1))
         system_sizes += [len(system) for system in group_systems(page_staves[page], gray_page)]
     parts_per_system = Counter(system_sizes).most_common(1)[0][0] if system_sizes else 1
