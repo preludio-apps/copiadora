@@ -189,6 +189,24 @@ def _system_boundaries(system: List[Staff], curves) -> List[float]:
 
 SHARP, FLAT = 0xE262, 0xE260
 TIME_SIG_DIGITS = {0xE080 + i: str(i) for i in range(10)}
+
+
+def _multibar_rests(glyphs, staff: Staff) -> List[Tuple[float, int]]:
+    """(x, count) of printed multi-bar rest numbers above ``staff``."""
+    digits = [
+        (x, y, TIME_SIG_DIGITS[code])
+        for code, x, y in glyphs
+        if code in TIME_SIG_DIGITS
+        and staff.top + staff.space * 0.5 <= y <= staff.top + staff.space * 4.0
+    ]
+    digits.sort(key=lambda item: (round(item[1]), item[0]))
+    groups: List[List[Tuple[float, float, str]]] = []
+    for x, y, digit in digits:
+        if groups and abs(y - groups[-1][-1][1]) <= 1.5 and 0 < x - groups[-1][-1][0] <= staff.space * 2.0:
+            groups[-1].append((x, y, digit))
+        else:
+            groups.append([(x, y, digit)])
+    return [(group[0][0], int("".join(d for _, _, d in group))) for group in groups]
 TIME_SIG_COMMON = 0xE08A
 TIME_SIG_CUT = 0xE08B
 
@@ -276,7 +294,7 @@ def score_from_pdf(path: str, beats: Optional[float] = None, fifths: Optional[in
     size = sizes.most_common(1)[0][0] if sizes else None
     parts: List[Part] = []
     for page in pages:
-        page_parts = _page_parts(path, page, fifths, size)
+        page_parts = _page_parts(path, page, fifths, size, 4.0 * beats / beat_type)
         for index, part in enumerate(page_parts):
             if index == len(parts):
                 parts.append(Part(part.name))
@@ -289,7 +307,9 @@ def score_from_pdf(path: str, beats: Optional[float] = None, fifths: Optional[in
     return Score(parts=parts, key_fifths=fifths, time_beats=beats, time_beat_type=beat_type)
 
 
-def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -> List[Part]:
+def _page_parts(
+    path: str, page: int, fifths: int, size: Optional[int] = None, measure_quarters: float = 4.0
+) -> List[Part]:
     glyphs, curves = _glyphs_and_curves(path, page)
     staves = _staves(curves)
     systems = _systems(staves, size)
@@ -379,6 +399,7 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
             for head in heads:
                 if head["staff"] is staff:
                     members.append((head["x"], head))
+            multi_rests = _multibar_rests(glyphs, staff)
             for rest_index, (code, x, y, rest_staff) in enumerate(rests):
                 if rest_staff is staff:
                     dotted = rest_dots.get(rest_index, 0)
@@ -386,6 +407,17 @@ def _page_parts(path: str, page: int, fifths: int, size: Optional[int] = None) -
                     members.append((x, Note(pitch="REST", quarters=quarters, note_type=TYPE_NAMES.get(RESTS[code], "quarter"), dot=bool(dotted))))
             for left, right in zip(bounds, bounds[1:]):
                 if right - left < 4:
+                    continue
+                expanded = next((count for x, count in multi_rests if left <= x < right), None)
+                if expanded and expanded > 1:
+                    rest_type = TYPE_NAMES.get(measure_quarters, "whole")
+                    for _ in range(expanded):
+                        parts[index].measures.append(
+                            Measure(
+                                number=len(parts[index].measures) + 1,
+                                notes=[Note("REST", measure_quarters, rest_type)],
+                            )
+                        )
                     continue
                 inside = sorted(
                     [item for item in members if left <= item[0] < right - 0.5], key=lambda item: item[0]
