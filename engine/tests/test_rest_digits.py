@@ -20,6 +20,9 @@ class RestDigitTest(unittest.TestCase):
         self.assertEqual(count, 22)
         self.assertGreaterEqual(confidence, 0.85)
 
+    def test_five_template_is_present(self):
+        self.assertIn("5", _templates())
+
     def test_unreadable_number_is_not_guessed(self):
         page = np.full((400, 400), 255, np.uint8)
         count, _ = read_rest_number(page, [120, 170, 220, 220], 14.8)

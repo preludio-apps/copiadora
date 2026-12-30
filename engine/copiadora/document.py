@@ -502,18 +502,21 @@ def recognise_document(
                     find_ottava(gray, staff.top, staff.spacing),
                     staff.spacing,
                 )
-            read, unclear = read_multi_rests(gray, detections, spacing)
-            for box in unclear:
-                unreadable_rests.append({"page": page + 1, "box": [round(float(v)) for v in box]})
-            inside = [
-                (box, count, conf) for box, count, conf in read
+            system_detections = [
+                item
+                for item in detections
                 if any(
                     staves[staff_index].top - 4 * staves[staff_index].spacing
-                    <= (box[1] + box[3]) / 2.0
+                    <= (item.xyxy[1] + item.xyxy[3]) / 2.0
                     <= staves[staff_index].bottom + 4 * staves[staff_index].spacing
                     for staff_index in system
                 )
             ]
+            inside, unclear = read_multi_rests(gray, system_detections, spacing)
+            for box in unclear:
+                entry = {"page": page + 1, "box": [round(float(v)) for v in box]}
+                if entry not in unreadable_rests:
+                    unreadable_rests.append(entry)
             _expand_multi_rests(converted, system, inside, spacing, gray.shape[1])
             for slot, measures in _system_measures(converted, staves, system, selected_beats, page + 1):
                 while len(parts) <= slot:
