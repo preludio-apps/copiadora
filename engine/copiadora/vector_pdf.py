@@ -211,6 +211,19 @@ TIME_SIG_COMMON = 0xE08A
 TIME_SIG_CUT = 0xE08B
 
 
+def _system_fifths(glyphs, system: List[Staff], default: int) -> int:
+    """Key signature at the start of a system, falling back to the page key."""
+    staff = system[0]
+    sharps = flats = 0
+    for code, x, y in glyphs:
+        if staff.bottom - staff.space <= y <= staff.top + staff.space and x < staff.x0 + 40:
+            if code == SHARP:
+                sharps += 1
+            elif code == FLAT:
+                flats += 1
+    return sharps - flats if sharps or flats else default
+
+
 def detect_fifths(path: str, page: int = 0) -> int:
     """Key from the accidentals in the first system's key signature (0 when none)."""
     glyphs, curves = _glyphs_and_curves(path, page)
@@ -430,6 +443,7 @@ def _page_parts(
     parts = [Part("Part %d" % (index + 1)) for index in range(max_parts)]
     for system in systems:
         bounds = _system_boundaries(system, curves)
+        system_fifths = _system_fifths(glyphs, system, fifths)
         for index, staff in enumerate(system):
             parts[index].clefs.setdefault(1, (staff.clef[0], 2 if staff.clef[0] == "G" else 4))
             members = []
@@ -465,7 +479,7 @@ def _page_parts(
 
                 def flush():
                     if grouped:
-                        notes.extend(_chord_heads(grouped, staff, fifths, carry))
+                        notes.extend(_chord_heads(grouped, staff, system_fifths, carry))
                         grouped.clear()
 
                 for _, item in inside:
