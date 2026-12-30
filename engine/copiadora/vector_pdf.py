@@ -267,6 +267,41 @@ def detect_meter(path: str, page: int = 0):
     return (beats, beat_type)
 
 
+_TRANSPOSITIONS = (
+    ("bb trumpet", -2), ("bb clarinet", -2), ("bb soprano", -2),
+    ("bb tenor", -2), ("bb baritone", -2), ("b trumpet", -2),
+    ("eb alto", -9), ("eb clarinet", -9), ("e alto", -9),
+    ("f horn", -5), ("a clarinet", -3),
+)
+
+
+def _transposition_from_text(text: str) -> int:
+    normalized = " ".join(text.replace("♭", "b").lower().split())
+    for label, semitones in _TRANSPOSITIONS:
+        if label in normalized:
+            return semitones
+    return 0
+
+
+def detect_transposition(path: str) -> int:
+    """Chromatic transposition from the printed part name, or 0."""
+    from pdfminer.high_level import extract_pages
+    from pdfminer.layout import LTChar
+
+    page = next(iter(extract_pages(path, page_numbers=[0])))
+    chars: List[str] = []
+
+    def walk(obj):
+        if isinstance(obj, LTChar):
+            chars.append(obj.get_text())
+        if hasattr(obj, "__iter__") and not isinstance(obj, (str, bytes)):
+            for child in obj:
+                walk(child)
+
+    walk(page)
+    return _transposition_from_text("".join(chars))
+
+
 def has_brace(path: str, page: int = 0) -> bool:
     """True when a piano brace glyph (SMuFL U+E000) is present."""
     glyphs, _ = _glyphs_and_curves(path, page)
@@ -301,7 +336,9 @@ def score_from_pdf(path: str, beats: Optional[float] = None, fifths: Optional[in
             parts[index].measures.extend(part.measures)
             for staff_no, clef in part.clefs.items():
                 parts[index].clefs.setdefault(staff_no, clef)
+    transpose = detect_transposition(path)
     for part in parts:
+        part.transpose_fifths = transpose
         for number, measure in enumerate(part.measures, start=1):
             measure.number = number
     return Score(parts=parts, key_fifths=fifths, time_beats=beats, time_beat_type=beat_type)
