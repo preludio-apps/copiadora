@@ -88,6 +88,18 @@ def _consensus_barlines(converted, system, staves, gray=None):
         x = float(sum(group) / len(group))
         if len(group) >= needed or (gray is not None and _joins_staves(gray, x, staves, system)):
             kept.append(x)
+    # A barline close to the page edge followed by normally spaced barlines
+    # is the system-start rule after the clef and key signature, not a bar
+    # boundary. Ignore it together with any detections in that margin.
+    if len(kept) >= 2:
+        gaps = [b - a for a, b in zip(kept, kept[1:])]
+        if kept[0] < 0.6 * float(np.median(gaps)):
+            margin = kept[0]
+            kept = kept[1:]
+            for index in system:
+                converted[index].notes = [
+                    note for note in converted[index].notes if note.x >= margin
+                ]
     for index in system:
         converted[index].barlines = kept
     return kept
@@ -123,6 +135,16 @@ def _system_measures(
     """Measures from one system, tagged by part slot."""
     result = []
     occupied = None
+    spacing = float(np.median([s.spacing for s in staves])) if staves else 0.0
+    for index in system:
+        bars = detections[index].barlines
+        if not bars:
+            continue
+        # A note just past the final barline belongs to the last measure;
+        # a slightly misplaced barline must not create an extra bar.
+        for note in detections[index].notes:
+            if bars[-1] < note.x <= bars[-1] + 1.0 * spacing:
+                note.x = bars[-1] - 0.5
     if len(system) > 1:
         occupied = {
             bisect_left(sorted(detections[index].barlines), note.x)
