@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 from statistics import median
-from typing import List
+from typing import List, Optional
 
 import cv2
 import numpy as np
@@ -223,11 +223,27 @@ def detect_staves_robust(
     return [Staff(index=index, lines=lines) for index, lines in enumerate(refined)]
 
 
-def group_systems(staves: List[Staff]) -> List[List[int]]:
+def _linked(gray: np.ndarray, upper: Staff, lower: Staff) -> bool:
+    """True when a drawn line (system barline) runs from one staff to the next.
+
+    The outer 3% of the page is ignored: photocopy and scanner borders there
+    would otherwise join every staff.
+    """
+    edge = int(gray.shape[1] * 0.03)
+    gap = gray[int(upper.bottom) + 2 : int(lower.top) - 2, edge : gray.shape[1] - edge]
+    if gap.shape[0] < upper.spacing:
+        return False
+    ink = (gap < 160).astype(np.uint8)
+    ink = cv2.dilate(ink, np.ones((1, 5), np.uint8))  # tolerate a slight tilt
+    return bool((ink.mean(axis=0) >= 0.95).any())
+
+
+def group_systems(staves: List[Staff], gray: Optional[np.ndarray] = None) -> List[List[int]]:
     """Group staff indices into systems by vertical proximity.
 
     Staves in one system are separated by less than about seven staff spaces;
-    systems are farther apart. This is a heuristic and is exposed as opt-in.
+    systems are farther apart. With the page image, staves joined by a drawn
+    line are grouped too, however far apart they are.
     """
     if not staves:
         return []
@@ -236,7 +252,7 @@ def group_systems(staves: List[Staff]) -> List[List[int]]:
         previous = staves[index - 1]
         gap = staves[index].top - previous.bottom
         threshold = max(previous.spacing, staves[index].spacing) * 7.0
-        if gap <= threshold:
+        if gap <= threshold or (gray is not None and _linked(gray, previous, staves[index])):
             systems[-1].append(index)
         else:
             systems.append([index])

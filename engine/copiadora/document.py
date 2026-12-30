@@ -308,10 +308,11 @@ def recognise_document(
     notes_per_part = 0
     page_report = []
     page_staves = {}
+    system_sizes: list = []
     for page in indices:
         gray_page = np.asarray(render_page(source, page=page, scale=scale).convert("L"))
         page_staves[page] = _dedupe_staves(detect_staves_scan(gray_page, scale=1))
-    system_sizes = [len(system) for staves_ in page_staves.values() if staves_ for system in group_systems(staves_)]
+        system_sizes += [len(system) for system in group_systems(page_staves[page], gray_page)]
     parts_per_system = Counter(system_sizes).most_common(1)[0][0] if system_sizes else 1
     page_beats = []
     page_beat_types = []
@@ -359,7 +360,7 @@ def recognise_document(
             selected_beats = beat_n * 4.0 / beat_d
         else:
             selected_beats = 4.0
-        for system in [group[:parts_per_system] for group in group_systems(staves)]:
+        for system in [group[:parts_per_system] for group in group_systems(staves, gray)]:
             _consensus_barlines(converted, system, staves, gray)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
