@@ -184,6 +184,24 @@ def _auto_clefs(detections, system_staves, width: int) -> dict:
     return found
 
 
+def _braced_slots(detections, system: List[int], staves: List[Staff], width: float) -> set:
+    """Lower staff slots of a grand staff marked by a printed brace."""
+    if len(system) < 2:
+        return set()
+    found = set()
+    for item in detections:
+        if "grpSym_brace" not in item.cls:
+            continue
+        x1, y1, x2, y2 = item.xyxy
+        if (x1 + x2) / 2.0 > width * 0.2:
+            continue
+        for slot in range(1, len(system)):
+            upper, lower = staves[system[slot - 1]], staves[system[slot]]
+            if y1 <= upper.top + upper.spacing and y2 >= lower.bottom - lower.spacing:
+                found.add(slot)
+    return found
+
+
 def _merge_grand_staff(parts: List[Part], part_clefs: Dict[int, Counter]) -> List[Part]:
     """Combine adjacent treble/bass parts into one two-staff piano part.
 
@@ -304,6 +322,7 @@ def recognise_document(
     parts: List[Part] = []
     part_clefs: Dict[int, Counter] = {}
     clef_octaves: Dict[int, Counter] = {}
+    braced_slots: set = set()
     note_pages: dict = {}
     notes_per_part = 0
     page_report = []
@@ -361,6 +380,7 @@ def recognise_document(
         else:
             selected_beats = 4.0
         for system in [group[:parts_per_system] for group in group_systems(staves, gray)]:
+            braced_slots |= _braced_slots(detections, system, staves, gray.shape[1])
             _consensus_barlines(converted, system, staves, gray)
             auto = _auto_clefs(detections, [staves[i] for i in system], gray.shape[1])
             for slot, staff_index in enumerate(system):
@@ -430,6 +450,10 @@ def recognise_document(
         if clef_octaves.get(slot):
             sign, octave = clef_octaves[slot].most_common(1)[0][0]
             part.clefs = {1: (sign, lines[sign], octave)}
+    for slot in braced_slots:
+        upper = part_clefs.get(slot - 1)
+        if upper and upper.most_common(1)[0][0] == "G":
+            part_clefs[slot] = Counter(F=1)
     parts = _merge_grand_staff(parts, part_clefs)
     score = Score(
         parts=parts,
