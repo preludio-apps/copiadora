@@ -24,7 +24,8 @@ from .layout import Staff, detect_staves_scan, group_systems
 from .model import Measure, Note, Part, Score
 from .ottava import find_ottava
 from .preprocess import deskew_warp, level_page
-from .rest_digits import read_multi_rests
+from .detector import Detection as Box
+from .rest_digits import find_rest_bars, read_multi_rests
 from .symbols import Note as RestNote, pitch_from_position
 from .vector_pdf import is_digital
 
@@ -512,6 +513,12 @@ def recognise_document(
                     for staff_index in system
                 )
             ]
+            known = [item.xyxy for item in system_detections if item.cls == "multiRest"]
+            for staff_index in system:
+                system_detections += [
+                    Box("multiRest", 1.0, box)
+                    for box in find_rest_bars(gray, staves[staff_index], known)
+                ]
             inside, unclear = read_multi_rests(gray, system_detections, spacing)
             for box in unclear:
                 entry = {"page": page + 1, "box": [round(float(v)) for v in box]}
