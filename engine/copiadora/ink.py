@@ -20,6 +20,16 @@ import numpy as np
 CORE_DROP = 100
 GREY_DROP = 40
 MIN_INK = 0.015
+def _core_drop(gray: np.ndarray) -> float:
+    """Scale the dark-core threshold to the page's ink contrast.
+
+    Faded photocopies have a narrower dark-to-paper range, so a fixed drop
+    would classify their printed ink as mid-grey pencil.
+    """
+    sample = gray[::8, ::8]
+    paper = float(np.percentile(sample, 90))
+    dark = float(np.percentile(sample, 0.5))
+    return float(np.clip(0.45 * (paper - dark), 50.0, CORE_DROP))
 
 
 def pencil_confidence(gray: np.ndarray, box: List[float], ring: int = 6) -> float:
@@ -43,9 +53,10 @@ def pencil_confidence(gray: np.ndarray, box: List[float], ring: int = 6) -> floa
         ]
     )
     background = float(np.median(border)) if border.size else 255.0
-    core = float((crop < background - CORE_DROP).mean())
+    core_drop = _core_drop(gray)
+    core = float((crop < background - core_drop).mean())
     grey = float(
-        ((crop >= background - CORE_DROP) & (crop < background - GREY_DROP)).mean()
+        ((crop >= background - core_drop) & (crop < background - GREY_DROP)).mean()
     )
     ink = core + grey
     if ink < MIN_INK:

@@ -21,8 +21,16 @@ class InkTests(unittest.TestCase):
 
     def test_mid_grey_pencil_scores_high(self):
         gray = np.full((30, 30), 255, dtype=np.uint8)
+        gray[0:8, 0:8] = 20  # dark print defines the page's ink contrast
         gray[10:20, 10:20] = 175
         self.assertGreater(pencil_confidence(gray, [10, 10, 20, 20]), 0.9)
+
+    def test_faded_print_on_a_low_contrast_page_scores_low(self):
+        gray = np.full((40, 40), 255, dtype=np.uint8)
+        gray[0:12, 0:12] = 80  # faded printed ink
+        gray[20:30, 20:30] = 195  # lighter pencil mark
+        self.assertLess(pencil_confidence(gray, [0, 0, 12, 12]), 0.2)
+        self.assertGreater(pencil_confidence(gray, [20, 20, 30, 30]), 0.8)
 
     def test_mixture_is_proportional(self):
         gray = np.full((32, 20), 255, dtype=np.uint8)
