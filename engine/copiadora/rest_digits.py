@@ -32,6 +32,25 @@ def _templates() -> Dict[str, List[np.ndarray]]:
     return _TEMPLATES
 
 
+def _holes(mask: np.ndarray) -> list:
+    """(height, size) of each enclosed hole, as fractions of the digit's height."""
+    padded = np.pad((mask == 0).astype(np.uint8), 1, constant_values=1)
+    count, _, stats, middles = cv2.connectedComponentsWithStats(padded, 4)
+    smallest, tall = 0.03 * mask.size, float(mask.shape[0])
+    return sorted(
+        (middles[i][1] / tall, stats[i, cv2.CC_STAT_HEIGHT] / tall)
+        for i in range(2, count)
+        if stats[i, cv2.CC_STAT_AREA] >= smallest
+    )
+
+
+def _same_holes(a: np.ndarray, b: np.ndarray) -> bool:
+    first, second = _holes(a), _holes(b)
+    return len(first) == len(second) and all(
+        abs(y - v) <= 0.12 and abs(h - w) <= 0.2 for (y, h), (v, w) in zip(first, second)
+    )
+
+
 def _match(component: np.ndarray, templates: Dict[str, List[np.ndarray]]) -> Tuple[Optional[str], float, float]:
     comp = cv2.resize(component.astype(np.uint8), SIZE, interpolation=cv2.INTER_AREA).astype(np.float32)
     norm = float(np.sqrt((comp * comp).sum())) + 1e-6
@@ -49,8 +68,15 @@ def _match(component: np.ndarray, templates: Dict[str, List[np.ndarray]]) -> Tup
         scores.append((best, digit))
     scores.sort(reverse=True)
     first, second = scores[0], scores[1] if len(scores) > 1 else (0.0, "")
-    if first[0] < CONFIDENCE or first[0] - second[0] < MARGIN:
+    if first[0] < CONFIDENCE:
         return None, first[0], first[0] - second[0]
+    if first[0] - second[0] < MARGIN:
+        # Look-alikes (0, 6, 8, 9) differ in their enclosed holes. Accept the
+        # best match only if it alone has as many holes as the mark.
+        rivals = [digit for score, digit in scores if first[0] - score < MARGIN]
+        alike = [digit for digit in rivals if _same_holes(component, templates[digit][-1])]
+        if alike != [first[1]]:
+            return None, first[0], first[0] - second[0]
     return first[1], first[0], first[0] - second[0]
 
 
@@ -69,7 +95,15 @@ def read_rest_number(gray: np.ndarray, box: List[float], spacing: float) -> Tupl
     components = []
     for stat in stats[1:]:
         x, y, w, h, area = [int(value) for value in stat]
-        if 20 <= h <= 40 and 8 <= w <= 32 and area >= 100 and y >= 2 and y + h <= by1 - by0 - 2:
+        inside = y >= 2 and y + h <= by1 - by0 - 2
+        if inside and 1.3 * spacing <= h <= 2.7 * spacing and 2.2 * spacing < w < 8 * spacing:
+            return None, 0.0  # digits run together: reading the rest would be wrong
+        # Limits scale with the staff, so any scan or photo resolution works.
+        if (
+            1.3 * spacing <= h <= 2.7 * spacing
+            and 0.5 * spacing <= w <= 2.2 * spacing
+            and area >= 0.45 * spacing * spacing
+        ) and y >= 2 and y + h <= by1 - by0 - 2:
             components.append((x, ink[y : y + h, x : x + w]))
     components.sort(key=lambda item: item[0])
     if not 1 <= len(components) <= 4:
@@ -77,10 +111,10 @@ def read_rest_number(gray: np.ndarray, box: List[float], spacing: float) -> Tupl
     # Keep one baseline of full-height digits; smaller marks from dynamics or
     # the previous system must not be mixed into the number.
     tallest = max(component.shape[0] for _, component in components)
-    main = [(x, c) for x, c in components if c.shape[0] >= tallest - 4]
+    main = [(x, c) for x, c in components if c.shape[0] >= tallest - max(4, 0.25 * spacing)]
     baseline_y = [int(round(np.nonzero(c)[0].min())) for _, c in main]
     keep_y = int(np.median(baseline_y))
-    components = [(x, c) for x, c in main if abs(int(np.nonzero(c)[0].min()) - keep_y) <= 4]
+    components = [(x, c) for x, c in main if abs(int(np.nonzero(c)[0].min()) - keep_y) <= max(4, 0.25 * spacing)]
     if not 1 <= len(components) <= 3:
         return None, 0.0
     digits, confidences = [], []
