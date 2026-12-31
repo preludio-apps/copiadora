@@ -25,6 +25,14 @@ public struct InkCandidate: Codable, Identifiable {
     public var decision: String
 }
 
+public struct UnreadRest: Codable, Identifiable, Hashable {
+    public var id: String {
+        "page-\(page)-\(box?.map { String(Int($0)) }.joined(separator: ",") ?? "0")"
+    }
+    public let page: Int
+    public let box: [Double]?
+}
+
 public struct InkReport: Codable {
     public let threshold: Double
     public let candidates: [InkCandidate]
@@ -38,10 +46,11 @@ public struct InkReport: Codable {
     public let time_beats: Double?
     public let time_beat_type: Int?
     public let key_fifths: Int?
+    public let unreadable_multi_rests: [UnreadRest]?
 
     enum CodingKeys: String, CodingKey {
         case threshold, candidates, counts, source, page, page_width, page_height, staff_indices, pages
-        case time_beats, time_beat_type, key_fifths
+        case time_beats, time_beat_type, key_fifths, unreadable_multi_rests
     }
 
     public init(from decoder: Decoder) throws {
@@ -58,6 +67,7 @@ public struct InkReport: Codable {
         time_beats = try c.decodeIfPresent(Double.self, forKey: .time_beats)
         time_beat_type = try c.decodeIfPresent(Int.self, forKey: .time_beat_type)
         key_fifths = try c.decodeIfPresent(Int.self, forKey: .key_fifths)
+        unreadable_multi_rests = try c.decodeIfPresent([UnreadRest].self, forKey: .unreadable_multi_rests)
     }
 }
 

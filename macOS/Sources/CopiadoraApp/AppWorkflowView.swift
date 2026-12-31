@@ -30,6 +30,16 @@ struct AppWorkflowView: View {
                 .padding(.vertical, 6)
                 .background(Color.red.opacity(0.12))
             }
+            if !unreadRests.isEmpty {
+                HStack {
+                    Image(systemName: "exclamationmark.triangle")
+                    Text(unreadRestWarning).font(.caption)
+                    Spacer()
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 6)
+                .background(Color.orange.opacity(0.14))
+            }
             content
         }
         .frame(minWidth: 980, minHeight: 680)
@@ -45,6 +55,17 @@ struct AppWorkflowView: View {
                 runEngine()
             }
         }
+    }
+
+    private var unreadRests: [UnreadRest] {
+        model.report?.unreadable_multi_rests ?? []
+    }
+
+    private var unreadRestWarning: String {
+        let pages = Array(Set(unreadRests.map { $0.page })).sorted()
+        let label = pages.count == 1 ? "page \(pages[0])" : "pages \(pages.map(String.init).joined(separator: ", "))"
+        return "Could not read \(unreadRests.count) multi-bar rest number(s) on \(label). "
+            + "Check the rest length: those bars are left as single measures, so later bar numbers may be wrong."
     }
 
     private var header: some View {
