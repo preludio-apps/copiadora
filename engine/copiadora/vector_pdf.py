@@ -436,6 +436,7 @@ def _page_parts(
             best[2]["acc"] = code
 
     for head in heads:
+        head["stem"] = _stem_dir(head, head["staff"], curves)
         prior = [c for c in clef_changes if c[1] is head["staff"] and c[0] <= head["x"] + 0.5]
         head["clef"] = prior[-1][2] if prior else head["staff"].clef
 
@@ -498,9 +499,38 @@ def _page_parts(
     return parts
 
 
+def _stem_dir(head: dict, staff: Staff, curves) -> Optional[str]:
+    """Stem direction of one notehead, or None when no stem is visible."""
+    space = staff.space
+    stems = [
+        c for c in curves
+        if abs(c.x1 - c.x0) < 0.5
+        and c.y1 - c.y0 > 2.0 * space
+        and c.y0 - 1.5 * space <= head["y"] <= c.y1 + 1.5 * space
+        and -0.5 * space <= c.x0 - head["x"] <= 2.0 * space
+    ]
+    if not stems:
+        return None
+    stem = min(stems, key=lambda c: abs(c.x0 - head["x"]))
+    return "up" if stem.y1 - head["y"] > head["y"] - stem.y0 else "down"
+
+
 def _chord_heads(heads: List[dict], staff: Staff, fifths: int, carry: dict) -> List[Note]:
-    """Stacked noteheads at one onset form one chord (lowest note first)."""
+    """Stacked noteheads at one onset: chord if one stem, two voices if opposing stems."""
     ordered = sorted(heads, key=lambda h: h["y"])
+    stems = {head.get("stem") for head in ordered if head.get("stem")}
+    if "up" in stems and "down" in stems:
+        result: List[Note] = []
+        for direction, voice in (("up", 1), ("down", 2)):
+            group = [head for head in ordered if head.get("stem") == direction]
+            for key in ("flags", "beams", "dots"):
+                shared = max(head.get(key, 0) for head in group)
+                for head in group:
+                    head[key] = shared
+            for note in [_head_note(head, staff, fifths, carry) for head in group]:
+                note.chord, note.voice = False, voice
+                result.append(note)
+        return result
     # In a chord only one head carries the stem, flag and dot; share them.
     for key in ("flags", "beams", "dots"):
         shared = max(head.get(key, 0) for head in ordered)

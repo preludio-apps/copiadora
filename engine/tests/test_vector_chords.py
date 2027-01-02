@@ -33,3 +33,25 @@ class VectorChordTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_opposing_stems_become_two_voices_not_a_chord(self):
+        staff = vector_pdf.Staff([0.0, 5.0, 10.0, 15.0, 20.0], 0.0, 100.0)
+        heads = [
+            {"code": 0xE0A4, "x": 50.0, "y": 17.5, "staff": staff,
+             "flags": 0, "dots": 0, "beams": 0, "stem": "up"},
+            {"code": 0xE0A4, "x": 50.0, "y": 12.5, "staff": staff,
+             "flags": 0, "dots": 0, "beams": 0, "stem": "down"},
+        ]
+        notes = vector_pdf._chord_heads(heads, staff, 0, {})
+        self.assertEqual([n.voice for n in notes], [1, 2])
+        self.assertTrue(all(not n.chord for n in notes))
+
+    def test_export_backs_up_between_voices(self):
+        from copiadora.export import to_musicxml
+        from copiadora.model import Measure, Note, Part, Score
+
+        notes = [Note("C4", 1.0, "quarter", voice=1), Note("E4", 1.0, "quarter", voice=2)]
+        xml = to_musicxml(Score(parts=[Part("P", [Measure(1, notes)])]))
+        self.assertIn("<backup>", xml)
+        self.assertIn("<voice>1</voice>", xml)
+        self.assertIn("<voice>2</voice>", xml)

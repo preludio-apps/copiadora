@@ -60,60 +60,62 @@ def to_musicxml(score: Score) -> str:
                     ET.SubElement(
                         transpose, "octave-change"
                     ).text = str(part.transpose_octave)
-            staff, elapsed = None, 0
+            staff_elapsed: dict = {}
+            voices: dict = {}
             for note in measure.notes:
-                # Each staff of a grand staff restarts at the barline, with its
-                # own voice numbers (staff 1: 1-4, staff 2: 5-8).
-                if part.staves > 1 and note.staff != staff:
-                    if elapsed:
-                        backup = ET.SubElement(measure_el, "backup")
-                        ET.SubElement(backup, "duration").text = str(elapsed)
-                    staff, elapsed = note.staff, 0
-                if not note.chord:
-                    elapsed += int(round(note.quarters * 12))
-                voice = note.voice + 4 * (note.staff - 1) if part.staves > 1 else note.voice
-                if note.ottava != shifted.get(note.staff, False):
-                    shifted[note.staff] = note.ottava
-                    direction = ET.SubElement(measure_el, "direction", placement="above")
-                    kind = ET.SubElement(direction, "direction-type")
-                    ET.SubElement(kind, "octave-shift", type="down" if note.ottava else "stop", size="8")
-                    if part.staves > 1:
-                        ET.SubElement(direction, "staff").text = str(note.staff)
-                note_el = ET.SubElement(measure_el, "note")
-                if note.grace:
-                    ET.SubElement(note_el, "grace").set("slash", "yes")
-                if note.chord:
-                    ET.SubElement(note_el, "chord")
-                if note.pitch == "REST":
-                    ET.SubElement(note_el, "rest")
-                    ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
+                v = note.voice + 4 * (note.staff - 1) if part.staves > 1 else note.voice
+                voices.setdefault((note.staff, v), []).append(note)
+            for (staff, voice), notes in voices.items():
+                if staff_elapsed:
+                    backup = ET.SubElement(measure_el, "backup")
+                    ET.SubElement(backup, "duration").text = str(max(staff_elapsed.values()))
+                elapsed = 0
+                for note in notes:
+                    if not note.chord:
+                        elapsed += int(round(note.quarters * 12))
+                    if note.ottava != shifted.get(note.staff, False):
+                        shifted[note.staff] = note.ottava
+                        direction = ET.SubElement(measure_el, "direction", placement="above")
+                        kind = ET.SubElement(direction, "direction-type")
+                        ET.SubElement(kind, "octave-shift", type="down" if note.ottava else "stop", size="8")
+                        if part.staves > 1:
+                            ET.SubElement(direction, "staff").text = str(note.staff)
+                    note_el = ET.SubElement(measure_el, "note")
+                    if note.grace:
+                        ET.SubElement(note_el, "grace").set("slash", "yes")
+                    if note.chord:
+                        ET.SubElement(note_el, "chord")
+                    if note.pitch == "REST":
+                        ET.SubElement(note_el, "rest")
+                        ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
+                        ET.SubElement(note_el, "voice").text = str(voice)
+                        ET.SubElement(note_el, "type").text = note.note_type
+                        if part.staves > 1:
+                            ET.SubElement(note_el, "staff").text = str(note.staff)
+                        continue
+                    pitch = ET.SubElement(note_el, "pitch")
+                    step = note.pitch[0]
+                    remainder = note.pitch[1:]
+                    ET.SubElement(pitch, "step").text = step
+                    if remainder.startswith("#"):
+                        ET.SubElement(pitch, "alter").text = "1"
+                    elif remainder.startswith("b"):
+                        ET.SubElement(pitch, "alter").text = "-1"
+                    digits = "".join(ch for ch in remainder if ch.isdigit())
+                    ET.SubElement(pitch, "octave").text = digits or "4"
+                    if not note.grace:  # MusicXML grace notes carry no duration
+                        ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
                     ET.SubElement(note_el, "voice").text = str(voice)
                     ET.SubElement(note_el, "type").text = note.note_type
+                    if note.dot:
+                        ET.SubElement(note_el, "dot")
+                    if note.tuplet:
+                        modification = ET.SubElement(note_el, "time-modification")
+                        ET.SubElement(modification, "actual-notes").text = "3"
+                        ET.SubElement(modification, "normal-notes").text = "2"
                     if part.staves > 1:
                         ET.SubElement(note_el, "staff").text = str(note.staff)
-                    continue
-                pitch = ET.SubElement(note_el, "pitch")
-                step = note.pitch[0]
-                remainder = note.pitch[1:]
-                ET.SubElement(pitch, "step").text = step
-                if remainder.startswith("#"):
-                    ET.SubElement(pitch, "alter").text = "1"
-                elif remainder.startswith("b"):
-                    ET.SubElement(pitch, "alter").text = "-1"
-                digits = "".join(ch for ch in remainder if ch.isdigit())
-                ET.SubElement(pitch, "octave").text = digits or "4"
-                if not note.grace:  # MusicXML grace notes carry no duration
-                    ET.SubElement(note_el, "duration").text = str(int(round(note.quarters * 12)))
-                ET.SubElement(note_el, "voice").text = str(voice)
-                ET.SubElement(note_el, "type").text = note.note_type
-                if note.dot:
-                    ET.SubElement(note_el, "dot")
-                if note.tuplet:
-                    modification = ET.SubElement(note_el, "time-modification")
-                    ET.SubElement(modification, "actual-notes").text = "3"
-                    ET.SubElement(modification, "normal-notes").text = "2"
-                if part.staves > 1:
-                    ET.SubElement(note_el, "staff").text = str(note.staff)
+                staff_elapsed[staff] = elapsed
 
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(
         root, encoding="unicode", short_empty_elements=True
