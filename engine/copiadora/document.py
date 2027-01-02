@@ -169,7 +169,6 @@ def _system_measures(
 ) -> List[Tuple[int, Measure]]:
     """Measures from one system, tagged by part slot."""
     result = []
-    occupied = None
     spacing = float(np.median([s.spacing for s in staves])) if staves else 0.0
     for index in system:
         bars = detections[index].barlines
@@ -180,12 +179,35 @@ def _system_measures(
         for note in detections[index].notes:
             if bars[-1] < note.x <= bars[-1] + 1.0 * spacing:
                 note.x = bars[-1] - 0.5
-    if len(system) > 1:
-        occupied = {
-            bisect_left(sorted(detections[index].barlines), note.x)
-            for index in system
-            if index < len(detections)
-            for note in detections[index].notes
+    # A courtesy signature after the final barline is not a bar. The common
+    # time "C" there is read as a lone whole note hugging the barline.
+    for index in system:
+        bars, notes = sorted(detections[index].barlines), detections[index].notes
+        if not bars:
+            continue
+        after = [n for n in notes if n.x > bars[-1]]
+        courtesy = all(n.pitch == "REST" and n.x <= bars[-1] + 6 * spacing for n in after) or (
+            len(after) == 1 and after[0].quarters == 4.0 and after[0].x <= bars[-1] + 3 * spacing
+        )
+        if after and courtesy:
+            detections[index].notes = [n for n in notes if n not in after]
+    occupied = {
+        bisect_left(sorted(detections[index].barlines), note.x)
+        for index in system
+        if index < len(detections)
+        for note in detections[index].notes
+    }
+    # Two barlines a bar apart enclose a bar, even if nothing in it was read.
+    # Single-staff parts only: in larger systems the other staves show the bars.
+    for index in system if len(system) == 1 else []:
+        bars = sorted(detections[index].barlines)
+        # Room for a clef and a bar before the first barline: a bar is there.
+        if bars and spacing and bars[0] >= 14 * spacing:
+            occupied.add(0)
+        occupied |= {
+            segment
+            for segment in range(1, len(bars))
+            if spacing and bars[segment] - bars[segment - 1] >= 3 * spacing
         }
     for slot, index in enumerate(system):
         if index >= len(detections):
