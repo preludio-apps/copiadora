@@ -296,11 +296,34 @@ def detect_staves_scan(
     binary = cv2.adaptiveThreshold(
         gray, 255, cv2.ADAPTIVE_THRESH_MEAN_C, cv2.THRESH_BINARY_INV, 61, 12
     )
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (min_run, 1))
-    lines = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel)
-    return staves_from_profile(
-        np.where(lines > 0, 0, 255).astype(np.uint8), 170, relative, local=True
-    )
+
+    def pass_(run: int, level: float) -> List[Staff]:
+        kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (run, 1))
+        lines = cv2.morphologyEx(binary, cv2.MORPH_OPEN, kernel)
+        return staves_from_profile(
+            np.where(lines > 0, 0, 255).astype(np.uint8), 170, level, local=True
+        )
+
+    # Extra passes rescue single staves: a stricter level separates a line that
+    # ran into a slur or text; longer runs suppress noise around a faint staff.
+    return _add_missed(pass_(min_run, relative), [pass_(min_run, 0.45), pass_(150, relative)])
+
+
+def _add_missed(staves: List[Staff], others: List[List[Staff]]) -> List[Staff]:
+    """Add staves from the other passes that fill a hole and match the spacing."""
+    if not staves:
+        return staves
+    spacing = float(np.median([staff.spacing for staff in staves]))
+    result = list(staves)
+    for candidate in (staff for found in others for staff in found):
+        clear = all(
+            candidate.bottom < staff.top - spacing or candidate.top > staff.bottom + spacing
+            for staff in result
+        )
+        if clear and abs(candidate.spacing - spacing) <= 0.08 * spacing:
+            result.append(candidate)
+    result.sort(key=lambda staff: staff.top)
+    return [Staff(index=n, lines=staff.lines) for n, staff in enumerate(result)]
 
 
 def detect_staves_profile(
